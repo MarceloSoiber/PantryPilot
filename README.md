@@ -25,6 +25,26 @@ A rota executa `SELECT 1` no PostgreSQL com timeout curto. Retorna `200` e
 
 Para verificar o código: `npm run typecheck`, `npm test` e `npm run build`.
 
+### Demonstração do fallback de busca
+
+O exemplo abaixo executa o nó de busca com resultados e páginas sintéticos,
+sem consultar Serper ou sites externos. Os exemplos cobrem arroz, grão-de-bico
+e tomate; outras perguntas recebem uma fixture genérica. Os textos e URLs
+`example.test` são fictícios e não são fontes culinárias verificadas.
+
+Com o servidor local do LM Studio ativo e o modelo de embeddings configurado em
+`.env`, execute na raiz do projeto:
+
+```bash
+DEMO_MODE=true node --import tsx apps/api/examples/web-fallback.ts "Como preparar arroz?"
+```
+
+O exemplo usa embeddings reais do LM Studio e exibe os trechos e a dimensão dos
+vetores, sem gravar documentos no banco. Para consultar o provedor real, omita
+`DEMO_MODE=true` e configure as credenciais de busca em `.env`. Essa é uma
+demonstração isolada do nó de busca: o grafo completo, incluindo avaliação e
+resposta por LLM, ainda não está conectado à rota de chat.
+
 Para desenvolver API e Web simultaneamente, use Node.js 22.22.3 ou superior e rode
 `npm run dev`. O Angular 22 exige essa versão mínima; a imagem Docker já a inclui.
 
