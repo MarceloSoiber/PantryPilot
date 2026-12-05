@@ -125,3 +125,50 @@ test('web search renews unchanged content without creating new embeddings', asyn
   assert.equal(embedded, false);
   assert.equal(replaced, false);
 });
+
+test('web search continues with the next query after a search provider failure', async () => {
+  const queries: string[] = [];
+  const saved: WebPageToStore[] = [];
+  const node = createWebSearchNode({
+    searchProvider: { async search(query) {
+      queries.push(query);
+      if (query.endsWith('first')) throw new Error('search unavailable');
+      return [{ title: 'Source', snippet: '...', url: 'https://example.com/second' }];
+    } },
+    embeddingClient: { async embed(texts) { return texts.map(() => [1]); } },
+    webDocumentStore: {
+      async refreshIfUnchanged() { return false; },
+      async replacePage(page) { saved.push(page); },
+    },
+    webSourcePolicy: { allows: () => true },
+    async fetchPageText() { return 'Second query content'; },
+    createId: () => 'chunk-1',
+  });
+
+  await node({ question: 'rice', missingAspects: ['first', 'second'] });
+
+  assert.deepEqual(queries, ['rice first', 'rice second']);
+  assert.equal(saved.length, 1);
+  assert.equal(saved[0]?.query, 'rice second');
+  assert.equal(saved[0]?.documents[0]?.content, 'Second query content');
+});
+
+test('web search does not fetch, embed or persist when all searches fail', async () => {
+  const queries: string[] = [];
+  const operations: string[] = [];
+  const node = createWebSearchNode({
+    searchProvider: { async search(query) { queries.push(query); throw new Error('circuit open'); } },
+    embeddingClient: { async embed() { operations.push('embed'); return []; } },
+    webDocumentStore: {
+      async refreshIfUnchanged() { operations.push('refresh'); return false; },
+      async replacePage() { operations.push('replace'); },
+    },
+    webSourcePolicy: { allows() { operations.push('policy'); return true; } },
+    async fetchPageText() { operations.push('fetch'); return 'content'; },
+  });
+
+  await node({ question: 'rice', missingAspects: ['first', 'second'] });
+
+  assert.deepEqual(queries, ['rice first', 'rice second']);
+  assert.deepEqual(operations, []);
+});
