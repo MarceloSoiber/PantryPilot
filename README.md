@@ -75,6 +75,16 @@ suportar saída estruturada JSON Schema. O modo local usa o corpus e não acessa
 a web até que uma política de fontes seja definida. Consulte
 [os eventos de chat](docs/CHAT_STREAM.md) para detalhes e limitações.
 
+### Servidor MCP
+
+O servidor MCP local expõe a ferramenta `perguntar` pelo transporte stdio.
+Ela usa o mesmo grafo e guardrails do chat; os dados de demonstração são
+simulados e não substituem fontes culinárias. Após `npm run build`, configure
+o cliente MCP para executar `node apps/api/dist/mcp.js` a partir da raiz do
+repositório. Defina `DEMO_MODE=true` no ambiente do cliente para usar a demo
+offline; sem essa opção, configure o PostgreSQL e o LM Studio como no chat.
+O modo real não consulta a web enquanto não houver política de fontes aprovada.
+
 ## Integração contínua
 
 O workflow [CI](.github/workflows/ci.yml) roda em todo pull request e em pushes para

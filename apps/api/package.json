@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@pantry-pilot/agent": "file:../../packages/agent",
+    "@pantry-pilot/mcp-server": "file:../../packages/mcp-server",
     "@pantry-pilot/contracts": "file:../../packages/contracts",
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.45.4",
