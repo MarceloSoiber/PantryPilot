@@ -3,12 +3,21 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "exports": {
+    "./*": {
+      "types": "./src/*.ts",
+      "development": "./src/*.ts",
+      "import": "./dist/*.js",
+      "default": "./dist/*.js"
+    }
+  },
   "scripts": {
     "build": "tsc -p tsconfig.build.json",
     "typecheck": "tsc --noEmit",
     "test": "NODE_OPTIONS=--conditions=development tsx --test test/**/*.test.ts"
   },
   "dependencies": {
+    "@langchain/langgraph": "^1.7.7",
     "drizzle-orm": "^0.45.4",
     "zod": "^4.6.7"
   },

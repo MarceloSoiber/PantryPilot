@@ -102,6 +102,9 @@ até 30 minutos e sem lactose.”*
 | Decidido | Corpus inicial | `pantrypilot-quick-recipes-v1`: 100 receitas rápidas de origem polonesa, com texto distribuído em inglês e proveniência por registro | Reduz risco de qualidade e direitos autorais |
 | Em aberto | Fontes permitidas | Sites, livros, APIs ou base autoral | Define coleta, licença e política de citação |
 | Decidido | Stack inicial | TypeScript, Fastify, Zod e npm workspaces | Base local mínima para API e contratos compartilhados; ver ADR-002 |
+| Decidido | Orquestração | LangGraph com nós injetáveis e número limitado de buscas | Fluxo alinhado à referência da aula, com demo offline e testes determinísticos |
+| Decidido | Integração MCP | Uma ferramenta culinária com transportes stdio e HTTP stateless local | Reutiliza respostas e guardrails; HTTP sem autenticação deve permanecer local |
+| Decidido | Composição do grafo local | O pacote de agente compõe os clientes locais e o grafo; a API fornece banco e tabelas | Um getter reutiliza a instância por composição, sem compartilhar estado entre processos |
 | Em aberto | Restrições suportadas | Quais filtros entrarão no MVP | Necessário para modelagem de dados e guardrails |
 
 ## 7. Próxima decisão

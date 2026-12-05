@@ -111,7 +111,13 @@ export function createWebSearchNode(
       : [question];
 
     for (const query of queries) {
-      const results = await searchProvider.search(query);
+      let results: Awaited<ReturnType<SearchProvider['search']>>;
+      try {
+        results = await searchProvider.search(query);
+      } catch {
+        // Search failures affect only this query; try the remaining aspects.
+        continue;
+      }
       for (const result of results.slice(0, defaultResultLimit)) {
         if (!webSourcePolicy.allows(result.url)) continue;
 

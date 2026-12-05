@@ -21,12 +21,84 @@ Pré-requisitos: Node.js 22+ e Docker Compose.
 
 A rota executa `SELECT 1` no PostgreSQL com timeout curto. Retorna `200` e
 `{"status":"ok"}` quando o banco responde, ou `503` e
-`{"status":"degraded"}` quando ele está indisponível, sem encerrar a API.
+um documento `application/problem+json` quando ele está indisponível, sem encerrar a API.
 
 Para verificar o código: `npm run typecheck`, `npm test` e `npm run build`.
 
+### Demonstração do fallback de busca
+
+O exemplo abaixo executa o nó de busca com resultados e páginas sintéticos,
+sem consultar Serper ou sites externos. Os exemplos cobrem arroz, grão-de-bico
+e tomate; outras perguntas recebem uma fixture genérica. Os textos e URLs
+`example.test` são fictícios e não são fontes culinárias verificadas.
+
+Com o servidor local do LM Studio ativo e o modelo de embeddings configurado em
+`.env`, execute na raiz do projeto:
+
+```bash
+DEMO_MODE=true node --import tsx apps/api/examples/web-fallback.ts "Como preparar arroz?"
+```
+
+O exemplo usa embeddings reais do LM Studio e exibe os trechos e a dimensão dos
+vetores, sem gravar documentos no banco. Para consultar o provedor real, omita
+`DEMO_MODE=true` e configure as credenciais de busca em `.env`. Essa é uma
+demonstração isolada do nó de busca: o grafo completo, incluindo avaliação e
+resposta por LLM, ainda não está conectado à rota de chat.
+
+Os provedores reais de busca usam timeout de 10 segundos por tentativa. Por
+instância, são feitas até três tentativas com espera exponencial de 250 ms e
+500 ms; três buscas consecutivas esgotadas abrem o circuito por 30 segundos.
+Após esse período, uma busca de teste decide se o circuito volta a aceitar
+requisições. Essas tentativas também se aplicam a erros HTTP permanentes, o que
+pode aumentar a latência e o número de chamadas cobradas. A fixture de demo não
+usa essa camada. Os limites do circuito são locais ao processo.
+
 Para desenvolver API e Web simultaneamente, use Node.js 22.22.3 ou superior e rode
 `npm run dev`. O Angular 22 exige essa versão mínima; a imagem Docker já a inclui.
+
+### Chat com LangGraph
+
+Para executar o fluxo completo offline com dados sintéticos, sem PostgreSQL ou
+LM Studio, inicie a API a partir da raiz:
+
+```bash
+DEMO_MODE=true npm run dev --workspace=@pantry-pilot/api
+```
+
+Envie `POST /api/chat` com `{"question":"Como preparar arroz?"}`. A resposta
+é uma sequência de eventos SSE, incluindo a resposta simulada e o aviso de
+evidência insuficiente. Neste modo o health verifica apenas o próprio servidor.
+
+Para usar o corpus real, configure PostgreSQL com o corpus indexado e o LM Studio
+com os modelos de chat e embeddings indicados em `.env`; o modelo de chat deve
+suportar saída estruturada JSON Schema. O modo local usa o corpus e não acessa
+a web até que uma política de fontes seja definida. Consulte
+[os eventos de chat](docs/CHAT_STREAM.md) para detalhes e limitações.
+
+### Servidor MCP
+
+O servidor MCP local expõe a ferramenta `perguntar` pelo transporte stdio.
+Ela usa o mesmo grafo e guardrails do chat; os dados de demonstração são
+simulados e não substituem fontes culinárias. Após `npm run build`, configure
+o cliente MCP para executar `node apps/api/dist/mcp.js` a partir da raiz do
+repositório. Defina `DEMO_MODE=true` no ambiente do cliente para usar a demo
+offline; sem essa opção, configure o PostgreSQL e o LM Studio como no chat.
+O modo real não consulta a web enquanto não houver política de fontes aprovada.
+
+O MCP também está disponível em Streamable HTTP stateless: `POST /api/mcp`
+na API existente ou `POST /mcp` no servidor standalone. Para iniciar o
+standalone em modo demo após o build:
+
+```bash
+DEMO_MODE=true node apps/api/dist/mcp-http.js
+```
+
+Ele escuta em `127.0.0.1:3100`; `MCP_HTTP_PORT` altera a porta. Ambos aceitam
+`POST` e retornam 405 para `GET` e `DELETE`. O gateway compartilha o proxy
+`/api` do Angular e não adiciona CORS. Os servidores validam Host e Origin e
+foram projetados para acesso local; não há autenticação para exposição remota.
+O host padrão da API local é `127.0.0.1`; o container escuta na rede interna e
+o Compose mantém as portas publicadas apenas no loopback do host.
 
 ## Integração contínua
 

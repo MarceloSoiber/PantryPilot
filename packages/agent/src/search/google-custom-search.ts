@@ -18,6 +18,7 @@ export function makeGoogleCustomSearchProvider(
       const parameters = new URLSearchParams({ key: apiKey, cx, q: query });
       const response = await fetchFn(
         `https://www.googleapis.com/customsearch/v1?${parameters.toString()}`,
+        { signal: AbortSignal.timeout(10_000) },
       );
 
       if (!response.ok) {

@@ -21,6 +21,7 @@ export function makeSerperProvider(
           'X-API-KEY': apiKey,
         },
         body: JSON.stringify({ q: query }),
+        signal: AbortSignal.timeout(10_000),
       });
 
       if (!response.ok) {

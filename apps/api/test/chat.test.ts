@@ -2,8 +2,25 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { buildApp } from '../src/app.js';
 import type { GraphLike } from '../src/routes/chat.js';
+import { createDemoGraph } from '../src/agent.js';
 
 const database = { check: async () => undefined };
+
+test('chat streams a complete offline demo graph without accessing the network', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected network'); });
+  const app = buildApp(database, createDemoGraph());
+  try {
+    const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Como preparar arroz?' } });
+    assert.equal(response.statusCode, 200);
+    assert.doesNotMatch(response.body, /event: error/);
+    const events = response.body.trim().split('\n\n').map((frame) => JSON.parse(frame.split('\n')[1]!.slice(6)));
+    assert.deepEqual(events.map((event) => event.node), ['retrieve', 'grade', 'webSearch', 'retrieve', 'grade', 'webSearch', 'retrieve', 'grade', 'answer']);
+    assert.match(events.at(-1).answer, /Modo demonstração/);
+    assert.match(events.at(-1).answer, /evidência disponível é insuficiente/);
+  } finally {
+    await app.close();
+  }
+});
 
 test('chat streams completed nodes with only public fields and safe SSE framing', async () => {
   let received: unknown;
@@ -41,7 +58,10 @@ test('chat validates requests and reports an unavailable graph before opening SS
   }
   const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
   assert.equal(response.statusCode, 503);
-  assert.deepEqual(response.json(), { error: 'Chat is unavailable' });
+  assert.deepEqual(response.json(), {
+    type: 'about:blank', title: 'Service Unavailable', status: 503,
+    detail: 'O serviço está temporariamente indisponível.',
+  });
   await app.close();
 });
 

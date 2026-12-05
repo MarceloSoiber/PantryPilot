@@ -21,6 +21,11 @@ test('GET /api/health reports degraded when PostgreSQL is unavailable', async ()
   const response = await app.inject({ method: 'GET', url: '/api/health' });
 
   assert.equal(response.statusCode, 503);
-  assert.deepEqual(response.json(), { status: 'degraded' });
+  assert.equal(response.headers['content-type'], 'application/problem+json; charset=utf-8');
+  assert.deepEqual(response.json(), {
+    type: 'about:blank', title: 'Service Unavailable', status: 503,
+    detail: 'O serviço está temporariamente indisponível.',
+  });
+  assert.equal(response.headers['cache-control'], 'no-store');
   await app.close();
 });

@@ -23,7 +23,10 @@ export function toChatEvents(chunk: unknown): ChatEvent[] {
       case 'retrieve': return { node, ...retrieveSchema.parse(update) };
       case 'grade': return { node, ...gradeSchema.parse(update) };
       case 'webSearch': return { node };
-      case 'answer': return { node, ...answerSchema.parse(update) };
+      case 'answer': {
+        const value = z.union([answerSchema, z.object({ finalAnswer: z.string() })]).parse(update);
+        return { node, answer: 'answer' in value ? value.answer : value.finalAnswer };
+      }
       default: throw new Error('Unexpected graph node');
     }
   });
