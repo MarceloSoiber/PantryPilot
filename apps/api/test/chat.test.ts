@@ -58,7 +58,10 @@ test('chat validates requests and reports an unavailable graph before opening SS
   }
   const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
   assert.equal(response.statusCode, 503);
-  assert.deepEqual(response.json(), { error: 'Chat is unavailable' });
+  assert.deepEqual(response.json(), {
+    type: 'about:blank', title: 'Service Unavailable', status: 503,
+    detail: 'O serviço está temporariamente indisponível.',
+  });
   await app.close();
 });
 

@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { withResilience } from '../src/search/resilience.js';
+import { CircuitOpenError, withResilience } from '../src/search/resilience.js';
 
 const result = [{ title: 'Rice', snippet: 'Example', url: 'https://example.com/rice' }];
 
@@ -56,9 +56,9 @@ test('opens after consecutive exhausted calls and rejects until cooldown passes'
   await assert.rejects(provider.search('rice'), /unavailable/);
   await assert.rejects(provider.search('rice'), /unavailable/);
   assert.equal(calls, 4);
-  await assert.rejects(provider.search('rice'));
+  await assert.rejects(provider.search('rice'), CircuitOpenError);
   time = 99;
-  await assert.rejects(provider.search('rice'));
+  await assert.rejects(provider.search('rice'), CircuitOpenError);
   assert.equal(calls, 4);
   assert.deepEqual(delays, [10, 10]);
 
@@ -107,7 +107,7 @@ test('allows only one probe during half-open recovery', async () => {
   await assert.rejects(provider.search('rice'), /unavailable/);
   time = 100;
   const recovering = provider.search('rice');
-  await assert.rejects(provider.search('tomato'));
+  await assert.rejects(provider.search('tomato'), CircuitOpenError);
   assert.equal(calls, 2);
   resolveProbe(result);
   assert.deepEqual(await recovering, result);
@@ -129,7 +129,7 @@ test('failed half-open probe reopens the circuit for a new cooldown', async () =
   time = 100;
   await assert.rejects(provider.search('rice'), /unavailable/);
   time = 199;
-  await assert.rejects(provider.search('rice'));
+  await assert.rejects(provider.search('rice'), CircuitOpenError);
   assert.equal(calls, 2);
   time = 200;
   await assert.rejects(provider.search('rice'), /unavailable/);
@@ -155,6 +155,6 @@ test('an earlier in-flight success does not close a circuit opened by another ca
   await assert.rejects(provider.search('fails'), /unavailable/);
   resolveEarlier(result);
   assert.deepEqual(await pending, result);
-  await assert.rejects(provider.search('rejected'));
+  await assert.rejects(provider.search('rejected'), CircuitOpenError);
   assert.equal(calls, 2);
 });

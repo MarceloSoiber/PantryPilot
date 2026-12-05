@@ -1,6 +1,7 @@
 import { chatRequestSchema } from '@pantry-pilot/contracts';
 import type { FastifyInstance } from 'fastify';
 import { toChatEvents } from './chat-events.js';
+import { ServiceUnavailableError } from '../errors.js';
 
 export interface GraphLike {
   stream(input: { question: string }, options: { streamMode: 'updates' }):
@@ -9,9 +10,8 @@ export interface GraphLike {
 
 export function registerChatRoute(app: FastifyInstance, graph?: GraphLike): void {
   app.post('/api/chat', async (request, reply) => {
-    const parsed = chatRequestSchema.safeParse(request.body);
-    if (!parsed.success) return reply.code(400).send({ error: 'Invalid chat request' });
-    if (!graph) return reply.code(503).send({ error: 'Chat is unavailable' });
+    const parsed = chatRequestSchema.parse(request.body);
+    if (!graph) throw new ServiceUnavailableError();
 
     reply.hijack();
     const response = reply.raw;
@@ -24,7 +24,7 @@ export function registerChatRoute(app: FastifyInstance, graph?: GraphLike): void
     let closed = false;
     response.on('close', () => { closed = true; });
     try {
-      const stream = await graph.stream({ question: parsed.data.question }, { streamMode: 'updates' });
+      const stream = await graph.stream({ question: parsed.question }, { streamMode: 'updates' });
       for await (const chunk of stream) {
         if (closed) break;
         for (const event of toChatEvents(chunk)) {

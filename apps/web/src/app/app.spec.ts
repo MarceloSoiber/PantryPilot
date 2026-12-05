@@ -31,4 +31,22 @@ describe('App', () => {
     const compiled = fixture.nativeElement as HTMLElement;
     expect(compiled.querySelector('h1')?.textContent).toContain('Cozinhe bem');
   });
+
+  it('shows database recovery when health returns a valid 503 problem', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({
+      type: 'about:blank', title: 'Serviço indisponível', status: 503, detail: 'Tente novamente.',
+    }), { status: 503, headers: { 'Content-Type': 'application/problem+json' } }));
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('API disponível, banco em recuperação');
+  });
+
+  it('does not treat an invalid 503 problem as a database health response', async () => {
+    vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ status: 503 }), { status: 503 }));
+    const fixture = TestBed.createComponent(App);
+    await fixture.whenStable();
+    fixture.detectChanges();
+    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Não foi possível alcançar a API');
+  });
 });

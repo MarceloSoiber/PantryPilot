@@ -13,7 +13,7 @@ PostgreSQL local sem encerrar o processo quando o banco estiver indisponível.
 - Executar a API em `apps/api` e injetar a verificação de banco na construção da
   aplicação.
 - Publicar `GET /api/health`; retornar HTTP 200 com `ok` quando `SELECT 1` funcionar e
-  HTTP 503 com `degraded` caso contrário.
+  HTTP 503 com Problem Details caso contrário (contrato atualizado posteriormente).
 - Carregar `.env` apenas no processo local da API. Em produção, `DATABASE_URL` continua
   vindo do ambiente/gerenciador de segredos, sem arquivo local obrigatório.
 - Expor o Postgres local apenas em `127.0.0.1` para permitir que a API em execução no

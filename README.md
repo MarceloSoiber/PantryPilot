@@ -21,7 +21,7 @@ Pré-requisitos: Node.js 22+ e Docker Compose.
 
 A rota executa `SELECT 1` no PostgreSQL com timeout curto. Retorna `200` e
 `{"status":"ok"}` quando o banco responde, ou `503` e
-`{"status":"degraded"}` quando ele está indisponível, sem encerrar a API.
+um documento `application/problem+json` quando ele está indisponível, sem encerrar a API.
 
 Para verificar o código: `npm run typecheck`, `npm test` e `npm run build`.
 

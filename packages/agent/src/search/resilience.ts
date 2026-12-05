@@ -1,5 +1,12 @@
 import type { SearchProvider } from './types.js';
 
+export class CircuitOpenError extends Error {
+  constructor() {
+    super('Search circuit is open');
+    this.name = 'CircuitOpenError';
+  }
+}
+
 export interface ResilienceOptions {
   maxAttempts?: number;
   baseDelayMs?: number;
@@ -34,7 +41,7 @@ export function withResilience(provider: SearchProvider, options: ResilienceOpti
     async search(query) {
       let probe = false;
       if (openedAt !== undefined) {
-        if (now() - openedAt < cooldownMs || probing) throw new Error('Search circuit is open');
+        if (now() - openedAt < cooldownMs || probing) throw new CircuitOpenError();
         probing = true;
         probe = true;
       }

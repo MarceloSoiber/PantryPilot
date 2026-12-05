@@ -4,6 +4,10 @@
 de 1 a 4000 caracteres após remover espaços nas extremidades; campos adicionais
 são rejeitados. Uma requisição inválida recebe HTTP 400. O servidor compõe um
 grafo LangGraph; se a rota for construída sem grafo, responde HTTP 503.
+Erros HTTP antes do streaming usam `application/problem+json`, com `type`,
+`title`, `status` e `detail`; validação retorna 400, indisponibilidade 503 e
+falhas inesperadas 500 sem detalhes internos. O formato segue RFC 9457, que
+atualiza a RFC 7807.
 
 Com um grafo disponível, a resposta usa `text/event-stream`. Cada etapa concluída
 é enviada como `event: node`, com JSON no campo `data`:
