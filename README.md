@@ -85,6 +85,21 @@ repositório. Defina `DEMO_MODE=true` no ambiente do cliente para usar a demo
 offline; sem essa opção, configure o PostgreSQL e o LM Studio como no chat.
 O modo real não consulta a web enquanto não houver política de fontes aprovada.
 
+O MCP também está disponível em Streamable HTTP stateless: `POST /api/mcp`
+na API existente ou `POST /mcp` no servidor standalone. Para iniciar o
+standalone em modo demo após o build:
+
+```bash
+DEMO_MODE=true node apps/api/dist/mcp-http.js
+```
+
+Ele escuta em `127.0.0.1:3100`; `MCP_HTTP_PORT` altera a porta. Ambos aceitam
+`POST` e retornam 405 para `GET` e `DELETE`. O gateway compartilha o proxy
+`/api` do Angular e não adiciona CORS. Os servidores validam Host e Origin e
+foram projetados para acesso local; não há autenticação para exposição remota.
+O host padrão da API local é `127.0.0.1`; o container escuta na rede interna e
+o Compose mantém as portas publicadas apenas no loopback do host.
+
 ## Integração contínua
 
 O workflow [CI](.github/workflows/ci.yml) roda em todo pull request e em pushes para

@@ -15,6 +15,7 @@ RUN npm run build
 FROM node:22.22.3-bookworm-slim AS runner
 WORKDIR /app
 ENV NODE_ENV=production
+ENV HOST=0.0.0.0
 COPY --from=pruner /app/out/json/ .
 RUN npm ci --omit=dev
 COPY --from=builder /app/apps/api/dist ./apps/api/dist

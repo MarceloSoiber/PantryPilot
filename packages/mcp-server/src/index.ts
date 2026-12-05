@@ -31,3 +31,6 @@ export function createMcpServer(getGraph: GetGraph): McpServer {
 export function startStdio(server: McpServer) {
   return serveStdio(() => server);
 }
+
+export { mcpHttpPlugin } from './http.js';
+export type { McpHttpOptions } from './http.js';

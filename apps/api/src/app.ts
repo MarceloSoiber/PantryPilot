@@ -6,8 +6,9 @@ import {
 import { checkDatabaseHealth, type DatabaseHealthChecker } from './database.js';
 import { registerChatRoute, type GraphLike } from './routes/chat.js';
 import { toProblemDetails } from './errors.js';
+import { mcpHttpPlugin, type GetGraph } from '@pantry-pilot/mcp-server';
 
-export function buildApp(database: DatabaseHealthChecker, graph?: GraphLike) {
+export function buildApp(database: DatabaseHealthChecker, graph?: GraphLike, getGraph?: GetGraph) {
   const app = Fastify({ logger: true });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -22,5 +23,6 @@ export function buildApp(database: DatabaseHealthChecker, graph?: GraphLike) {
   });
 
   registerChatRoute(app, graph);
+  if (getGraph) void app.register(mcpHttpPlugin, { prefix: '/api/mcp', getGraph });
   return app;
 }
