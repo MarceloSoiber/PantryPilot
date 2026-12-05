@@ -4,8 +4,9 @@ import {
   type HealthResponse,
 } from '@pantry-pilot/contracts';
 import type { DatabaseHealthChecker } from './database.js';
+import { registerChatRoute, type GraphLike } from './routes/chat.js';
 
-export function buildApp(database: DatabaseHealthChecker) {
+export function buildApp(database: DatabaseHealthChecker, graph?: GraphLike) {
   const app = Fastify({ logger: true });
 
   app.get('/api/health', async (_request, reply): Promise<HealthResponse> => {
@@ -20,5 +21,6 @@ export function buildApp(database: DatabaseHealthChecker) {
     }
   });
 
+  registerChatRoute(app, graph);
   return app;
 }
