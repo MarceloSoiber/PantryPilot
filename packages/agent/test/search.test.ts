@@ -71,3 +71,18 @@ test('search provider factory rejects an unknown provider', () => {
     /Unknown SEARCH_PROVIDER "unknown"/,
   );
 });
+
+test('factory retries transient failures for both real providers', async (t) => {
+  let calls = 0;
+  t.mock.method(globalThis, 'fetch', async () => {
+    calls++;
+    return calls % 2 === 1 ? new Response(null, { status: 503 }) : Response.json({});
+  });
+  for (const environment of [
+    { SERPER_API_KEY: 'test' },
+    { SEARCH_PROVIDER: 'google-custom-search', GOOGLE_CUSTOM_SEARCH_API_KEY: 'test', GOOGLE_CUSTOM_SEARCH_CX: 'test' },
+  ]) {
+    assert.deepEqual(await createSearchProvider(environment).search('arroz'), []);
+  }
+  assert.equal(calls, 4);
+});

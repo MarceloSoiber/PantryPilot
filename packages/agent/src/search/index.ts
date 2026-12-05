@@ -1,5 +1,6 @@
 import { makeGoogleCustomSearchProvider } from './google-custom-search.js';
 import { makeSerperProvider } from './serper.js';
+import { withResilience } from './resilience.js';
 import type { SearchProvider } from './types.js';
 
 export interface SearchProviderEnvironment {
@@ -19,7 +20,7 @@ export function createSearchProvider(
       throw new Error('SERPER_API_KEY is required when SEARCH_PROVIDER is "serper"');
     }
 
-    return makeSerperProvider(environment.SERPER_API_KEY);
+    return withResilience(makeSerperProvider(environment.SERPER_API_KEY));
   }
 
   if (provider === 'google-custom-search') {
@@ -35,10 +36,10 @@ export function createSearchProvider(
       );
     }
 
-    return makeGoogleCustomSearchProvider(
+    return withResilience(makeGoogleCustomSearchProvider(
       environment.GOOGLE_CUSTOM_SEARCH_API_KEY,
       environment.GOOGLE_CUSTOM_SEARCH_CX,
-    );
+    ));
   }
 
   throw new Error(

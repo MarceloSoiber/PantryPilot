@@ -45,6 +45,14 @@ vetores, sem gravar documentos no banco. Para consultar o provedor real, omita
 demonstração isolada do nó de busca: o grafo completo, incluindo avaliação e
 resposta por LLM, ainda não está conectado à rota de chat.
 
+Os provedores reais de busca usam timeout de 10 segundos por tentativa. Por
+instância, são feitas até três tentativas com espera exponencial de 250 ms e
+500 ms; três buscas consecutivas esgotadas abrem o circuito por 30 segundos.
+Após esse período, uma busca de teste decide se o circuito volta a aceitar
+requisições. Essas tentativas também se aplicam a erros HTTP permanentes, o que
+pode aumentar a latência e o número de chamadas cobradas. A fixture de demo não
+usa essa camada. Os limites do circuito são locais ao processo.
+
 Para desenvolver API e Web simultaneamente, use Node.js 22.22.3 ou superior e rode
 `npm run dev`. O Angular 22 exige essa versão mínima; a imagem Docker já a inclui.
 
