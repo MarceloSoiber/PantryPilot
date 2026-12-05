@@ -56,6 +56,25 @@ usa essa camada. Os limites do circuito são locais ao processo.
 Para desenvolver API e Web simultaneamente, use Node.js 22.22.3 ou superior e rode
 `npm run dev`. O Angular 22 exige essa versão mínima; a imagem Docker já a inclui.
 
+### Chat com LangGraph
+
+Para executar o fluxo completo offline com dados sintéticos, sem PostgreSQL ou
+LM Studio, inicie a API a partir da raiz:
+
+```bash
+DEMO_MODE=true npm run dev --workspace=@pantry-pilot/api
+```
+
+Envie `POST /api/chat` com `{"question":"Como preparar arroz?"}`. A resposta
+é uma sequência de eventos SSE, incluindo a resposta simulada e o aviso de
+evidência insuficiente. Neste modo o health verifica apenas o próprio servidor.
+
+Para usar o corpus real, configure PostgreSQL com o corpus indexado e o LM Studio
+com os modelos de chat e embeddings indicados em `.env`; o modelo de chat deve
+suportar saída estruturada JSON Schema. O modo local usa o corpus e não acessa
+a web até que uma política de fontes seja definida. Consulte
+[os eventos de chat](docs/CHAT_STREAM.md) para detalhes e limitações.
+
 ## Integração contínua
 
 O workflow [CI](.github/workflows/ci.yml) roda em todo pull request e em pushes para

@@ -2,8 +2,8 @@
 
 `POST /api/chat` recebe JSON `{ "question": "..." }`. A pergunta deve conter
 de 1 a 4000 caracteres após remover espaços nas extremidades; campos adicionais
-são rejeitados. Uma requisição inválida recebe HTTP 400. Sem um grafo injetado,
-a rota responde HTTP 503: o servidor ainda não compõe o fluxo do agente.
+são rejeitados. Uma requisição inválida recebe HTTP 400. O servidor compõe um
+grafo LangGraph; se a rota for construída sem grafo, responde HTTP 503.
 
 Com um grafo disponível, a resposta usa `text/event-stream`. Cada etapa concluída
 é enviada como `event: node`, com JSON no campo `data`:
@@ -20,3 +20,10 @@ fechamento sem uma resposta `answer` como execução incompleta.
 O grafo é responsável por chamar o nó de resposta e aplicar seus guardrails antes
 de emitir `answer`. O filtro atual é baseado em termos e não cobre todas as
 formas de expressar riscos culinários; o SSE não aumenta essa cobertura.
+
+O grafo executa retrieve → grade e, quando necessário, até duas buscas web antes
+de responder. No modo local, a busca web está desativada enquanto não houver
+uma política de fontes aprovada; a resposta informa evidência insuficiente.
+No modo `DEMO_MODE=true`, usa exclusivamente dados e respostas simulados, em
+memória, sem rede ou banco. Nesse modo o health indica apenas que o servidor de
+demo responde; não verifica PostgreSQL nem modelos.

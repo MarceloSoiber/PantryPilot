@@ -1,21 +1,29 @@
-import 'dotenv/config';
+import { config } from 'dotenv';
+import { dirname, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { createPostgresHealthChecker } from './database.js';
+import { createDemoGraph, createLocalGraph } from './agent.js';
+
+config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
+const demo = process.env.DEMO_MODE === 'true';
 
 const databaseUrl = process.env.DATABASE_URL;
 
-if (!databaseUrl) {
+if (!databaseUrl && !demo) {
   throw new Error('DATABASE_URL must be configured');
 }
 
 const timeoutMs = Number(process.env.HEALTHCHECK_TIMEOUT_MS ?? 1_000);
-const pool = new Pool({
+const pool = demo ? undefined : new Pool({
   connectionString: databaseUrl,
   connectionTimeoutMillis: timeoutMs,
   statement_timeout: timeoutMs,
 });
-const app = buildApp(createPostgresHealthChecker(pool));
+const app = pool
+  ? buildApp(createPostgresHealthChecker(pool), createLocalGraph(pool))
+  : buildApp({ check: async () => {} }, createDemoGraph());
 
 async function start() {
   try {
@@ -25,7 +33,7 @@ async function start() {
     });
   } catch (error) {
     app.log.error(error);
-    await pool.end();
+    await pool?.end();
     process.exit(1);
   }
 }
