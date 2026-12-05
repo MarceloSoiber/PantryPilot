@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import { buildApp } from '../src/app.js';
+import type { GraphLike } from '../src/routes/chat.js';
+
+const database = { check: async () => undefined };
+
+test('chat streams completed nodes with only public fields and safe SSE framing', async () => {
+  let received: unknown;
+  const graph: GraphLike = { async *stream(input, options) {
+    received = { input, options };
+    yield { retrieve: { documents: [{ title: 'Recipe\n\nevent: injected', content: 'private', sourceUrl: 'https://example.com' }], secret: 'hidden' } };
+    yield { grade: { sufficient: true, missingAspects: [], iterations: 1 } };
+    yield { webSearch: { secret: 'hidden' } };
+    yield { answer: { answer: 'Resposta formatada', raw: 'hidden' } };
+  } };
+  const app = buildApp(database, graph);
+  const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: '  O que cozinhar?  ' } });
+  assert.equal(response.statusCode, 200);
+  assert.match(response.headers['content-type'] ?? '', /^text\/event-stream/);
+  assert.equal(response.headers['cache-control'], 'no-cache, no-transform');
+  assert.equal(response.headers.connection, 'keep-alive');
+  const frames = response.body.trim().split('\n\n');
+  assert.equal(frames.length, 4);
+  const events = frames.map((frame) => {
+    const [event, data] = frame.split('\n');
+    assert.equal(event, 'event: node');
+    return JSON.parse(data!.slice('data: '.length));
+  });
+  assert.deepEqual(events.map((event) => event.node), ['retrieve', 'grade', 'webSearch', 'answer']);
+  assert.equal(events[0].documents[0].title, 'Recipe\n\nevent: injected');
+  assert.doesNotMatch(response.body, /private|hidden/);
+  assert.deepEqual(received, { input: { question: 'O que cozinhar?' }, options: { streamMode: 'updates' } });
+  await app.close();
+});
+
+test('chat validates requests and reports an unavailable graph before opening SSE', async () => {
+  const app = buildApp(database);
+  for (const payload of [{ question: ' ' }, { question: 'x'.repeat(4001) }, { question: 'ok', extra: true }]) {
+    assert.equal((await app.inject({ method: 'POST', url: '/api/chat', payload })).statusCode, 400);
+  }
+  const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
+  assert.equal(response.statusCode, 503);
+  assert.deepEqual(response.json(), { error: 'Chat is unavailable' });
+  await app.close();
+});
+
+test('chat emits a generic error and closes when the graph fails midstream', async () => {
+  const app = buildApp(database, { async *stream() {
+    yield { grade: { sufficient: false, missingAspects: [] } };
+    throw new Error('sensitive internal detail');
+  } });
+  const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
+  assert.match(response.body, /event: error\ndata: \{"error":"Chat execution failed"\}/);
+  assert.doesNotMatch(response.body, /sensitive internal detail/);
+  await app.close();
+});
+
+test('invalid node updates fail closed instead of exposing arbitrary state', async () => {
+  const app = buildApp(database, { async *stream() { yield { other: { secret: 'hidden' } }; } });
+  const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
+  assert.match(response.body, /event: error/);
+  assert.doesNotMatch(response.body, /hidden/);
+  await app.close();
+});
