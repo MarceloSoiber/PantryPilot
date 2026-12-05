@@ -3,15 +3,18 @@ import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { createMcpServer, startStdio } from '@pantry-pilot/mcp-server';
-import { createDemoGraph, createLocalGraph } from './agent.js';
+import { createDemoGraph, createLocalGraphGetter } from './agent.js';
 
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
 const demo = process.env.DEMO_MODE === 'true';
 if (!demo && !process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured');
 
 const pool = demo ? undefined : new Pool({ connectionString: process.env.DATABASE_URL });
-const graph = pool ? createLocalGraph(pool) : createDemoGraph();
-const server = createMcpServer(() => graph);
+const getGraph = pool ? createLocalGraphGetter(pool) : (() => {
+  const graph = createDemoGraph();
+  return () => graph;
+})();
+const server = createMcpServer(getGraph);
 
 process.stdin.once('end', () => { void pool?.end(); });
 await startStdio(server);

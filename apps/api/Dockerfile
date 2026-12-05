@@ -20,5 +20,6 @@ RUN npm ci --omit=dev
 COPY --from=builder /app/apps/api/dist ./apps/api/dist
 COPY --from=builder /app/packages/contracts/dist ./packages/contracts/dist
 COPY --from=builder /app/packages/agent/dist ./packages/agent/dist
+COPY --from=builder /app/packages/mcp-server/dist ./packages/mcp-server/dist
 EXPOSE 3000
 CMD ["node", "apps/api/dist/server.js"]

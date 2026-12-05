@@ -3,6 +3,8 @@ import test from 'node:test';
 import { InMemoryTransport, LATEST_PROTOCOL_VERSION, type JSONRPCMessage } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
 import { createMcpServer, type GetGraph } from '../src/index.js';
+import { buildGraph } from '@pantry-pilot/agent/graph';
+import { createDemoNodes } from '@pantry-pilot/agent/demo';
 
 async function connect(getGraph: GetGraph) {
   const server = createMcpServer(getGraph);
@@ -59,6 +61,8 @@ test('hides graph errors and rejects empty graph output', async () => {
   for (const getGraph of [
     () => ({ async invoke() { throw new Error('private-secret'); } }),
     () => ({ async invoke() { return { finalAnswer: '' }; } }),
+    () => { throw new Error('private-secret'); },
+    async () => { throw new Error('private-secret'); },
   ]) {
     const session = await connect(getGraph);
     try {
@@ -68,4 +72,18 @@ test('hides graph errors and rejects empty graph output', async () => {
       assert.doesNotMatch(JSON.stringify(response), /private-secret/);
     } finally { await session.close(); }
   }
+});
+
+test('runs the actual offline demo graph through MCP', async (t) => {
+  t.mock.method(globalThis, 'fetch', async () => { throw new Error('network unavailable'); });
+  const graph = buildGraph(createDemoNodes());
+  const session = await connect(() => graph);
+  try {
+    const response = await session.request('tools/call', { name: 'perguntar', arguments: { question: 'Como preparar arroz?' } });
+    assert.ok('result' in response);
+    const result = response.result as { isError?: boolean; content: Array<{ text: string }> };
+    assert.notEqual(result.isError, true);
+    assert.match(result.content[0]?.text ?? '', /Modo demonstração/);
+    assert.match(result.content[0]?.text ?? '', /evidência disponível é insuficiente/);
+  } finally { await session.close(); }
 });

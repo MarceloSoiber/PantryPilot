@@ -4,7 +4,7 @@ import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { createPostgresHealthChecker } from './database.js';
-import { createDemoGraph, createLocalGraph } from './agent.js';
+import { createDemoGraph, createLocalGraphGetter } from './agent.js';
 
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
 const demo = process.env.DEMO_MODE === 'true';
@@ -22,7 +22,7 @@ const pool = demo ? undefined : new Pool({
   statement_timeout: timeoutMs,
 });
 const app = pool
-  ? buildApp(createPostgresHealthChecker(pool), createLocalGraph(pool))
+  ? buildApp(createPostgresHealthChecker(pool), createLocalGraphGetter(pool)())
   : buildApp({ check: async () => {} }, createDemoGraph());
 
 async function start() {
