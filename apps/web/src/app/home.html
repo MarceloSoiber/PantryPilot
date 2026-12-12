@@ -32,6 +32,9 @@
               <div><span class="message-label">{{ message.role === 'user' ? 'VOCÊ' : 'PANTRYPILOT' }}</span>
                 @if (message.usedWebSearch) { <p class="fallback-notice">O acervo local não foi suficiente para este pedido; uma busca complementar foi realizada.</p> }
                 <p class="message-text" [attr.aria-live]="message.role === 'assistant' && busy() ? 'off' : 'polite'">{{ message.text }}</p>
+                @if (message.citations?.length) {
+                  <details class="sources"><summary>Fontes consultadas ({{ message.citations?.length }})</summary><ul>@for (citation of message.citations; track citation.url) { <li><a [href]="citation.url" target="_blank" rel="noopener noreferrer">{{ citation.label }}</a><span> · {{ citation.origin }}</span></li> }</ul></details>
+                }
                 @if (message.sources?.length) {
                   <details class="sources"><summary>Documentos encontrados ({{ message.sources?.length }})</summary><p>Resultados da busca no acervo; podem não ter sido usados na resposta.</p><ul>@for (source of message.sources; track $index) { <li>@if (source.sourceUrl) { <a [href]="source.sourceUrl" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> } @else { {{ source.title }} } @if (source.sourceName) { <span> · {{ source.sourceName }}</span> }</li> }</ul></details>
                 }

@@ -1,8 +1,9 @@
 import { Injectable, OnDestroy, signal } from '@angular/core';
 import { ChatService, type ChatDocument } from '../api/chat.service';
 import { tokenize } from './tokenize';
+import { parseAnswer, type Citation } from './citation';
 
-type Message = { role: 'user' | 'assistant'; text: string; sources?: ChatDocument[]; usedWebSearch?: boolean };
+type Message = { role: 'user' | 'assistant'; text: string; sources?: ChatDocument[]; citations?: Citation[]; usedWebSearch?: boolean };
 const ERROR_MESSAGE = 'Não foi possível preparar a resposta. Tente novamente em instantes.';
 
 @Injectable()
@@ -37,13 +38,14 @@ export class ChatStore implements OnDestroy {
       }
       if (answer === undefined) throw new Error();
       if (this.destroyed) return;
-      this.updateAssistant({ text: '', sources, usedWebSearch });
+      const parsed = parseAnswer(answer);
+      this.updateAssistant({ text: '', sources, citations: parsed.citations, usedWebSearch });
       const reducedMotion = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
       if (reducedMotion) {
-        this.updateAssistant({ text: answer });
+        this.updateAssistant({ text: parsed.body });
       } else {
         let text = '';
-        for (const token of tokenize(answer)) {
+        for (const token of tokenize(parsed.body)) {
           if (this.destroyed) return;
           text += token;
           this.updateAssistant({ text });

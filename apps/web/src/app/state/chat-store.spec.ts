@@ -18,6 +18,23 @@ describe('tokenize', () => {
 describe('ChatStore', () => {
   afterEach(() => vi.useRealTimers());
 
+  it('separates the formatted source block from the answer and keeps retrieved documents distinct', async () => {
+    vi.useFakeTimers();
+    const store = new ChatStore(service(async function* () {
+      yield { node: 'retrieve', documents: [{ title: 'Outro documento' }] };
+      yield { node: 'answer', answer: 'Prepare o arroz.\n\nFontes consultadas:\n- Guia culinário: https://example.com/arroz' };
+    }));
+    const sent = store.send('Como preparar?');
+    await vi.runAllTimersAsync();
+    await sent;
+    expect(store.messages()[1]).toMatchObject({
+      text: 'Prepare o arroz.',
+      sources: [{ title: 'Outro documento' }],
+      citations: [{ label: 'Guia culinário', url: 'https://example.com/arroz', origin: 'example.com' }],
+    });
+    store.ngOnDestroy();
+  });
+
   it('creates a placeholder and progressively reveals a complete answer while preserving source metadata', async () => {
     vi.useFakeTimers();
     const api = service(async function* () {
