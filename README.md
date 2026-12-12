@@ -125,6 +125,13 @@ dos containers. A primeira inicialização instala dependências na imagem; ao a
 `package.json` ou o lockfile, reconstrua as imagens com `--build`. O banco continua
 efêmero: recriar ou remover seu container pode descartar os dados existentes.
 
+No Compose de desenvolvimento, a API acessa o LM Studio no host por
+`http://host.docker.internal:1234/v1`. O servidor do LM Studio deve aceitar
+conexões do container. `LM_STUDIO_DOCKER_BASE_URL` permite definir outro endereço;
+`LM_STUDIO_CHAT_MODEL` e `LM_STUDIO_EMBEDDING_MODEL` selecionam os modelos. Configure
+o identificador de um modelo de chat disponível no LM Studio em `LM_STUDIO_CHAT_MODEL`.
+Após mudar essas variáveis, recrie a API para aplicar a configuração.
+
 ## Project status
 
 Architecture and product discovery are in progress. The repository already contains a

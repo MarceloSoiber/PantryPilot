@@ -53,7 +53,8 @@
       <aside class="process-card" aria-labelledby="process-title">
         <p class="eyebrow">POR TRÁS DA RESPOSTA</p><h3 id="process-title">Da despensa<br /><em>ao prato.</em></h3>
         <p class="process-intro">Acompanhe as etapas concluídas durante a preparação.</p>
-        <ol>@for (step of steps; track step.id; let i = $index) { <li [class.done]="completed().includes(step.id)"><span class="step-number">{{ completed().includes(step.id) ? '✓' : '0' + (i + 1) }}</span><div><strong>{{ step.label }}</strong><small>{{ step.detail }}</small><span class="step-status">{{ completed().includes(step.id) ? 'Concluída' : !busy() && completed().includes('answer') ? 'Não executada' : 'Aguardando' }}</span></div></li> }</ol>
+        <ol>@for (step of steps; track step.id; let i = $index) { <li [class.done]="completed().includes(step.id)"><span class="step-number">{{ completed().includes(step.id) ? '✓' : '0' + (i + 1) }}</span><div><strong>{{ step.label }}</strong><small>{{ step.detail }}</small><span class="step-status">{{ completed().includes(step.id) ? 'Concluída' : graph.status() === 'complete' ? 'Não executada' : 'Aguardando' }}{{ graph.count(step.id) > 1 ? ' · ' + graph.count(step.id) + ' vezes' : '' }}{{ graph.next() === step.id ? ' · próxima prevista' : '' }}</span></div></li> }</ol>
+        @if (graph.status() === 'error') { <p class="process-note" role="status">A execução foi interrompida. As etapas acima mostram o que já foi concluído.</p> }
         <p class="process-note">A busca complementar pode não ser necessária ou estar indisponível.</p>
       </aside>
     </div>

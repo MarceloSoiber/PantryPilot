@@ -4,12 +4,14 @@ import { provideRouter } from '@angular/router';
 import { vi } from 'vitest';
 import { Home } from './home';
 import { ChatStore } from './state/chat-store';
+import { GraphStore } from './state/graph-store';
 
 describe('interação do chat', () => {
   const store = {
     messages: signal([]),
     busy: signal(false),
     completed: signal([]),
+    graph: new GraphStore(),
     send: vi.fn().mockResolvedValue(undefined),
   };
 

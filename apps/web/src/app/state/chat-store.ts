@@ -2,6 +2,7 @@ import { Injectable, OnDestroy, signal } from '@angular/core';
 import { ChatService, type ChatDocument } from '../api/chat.service';
 import { tokenize } from './tokenize';
 import { parseAnswer, type Citation } from './citation';
+import { GraphStore } from './graph-store';
 
 type Message = { role: 'user' | 'assistant'; text: string; sources?: ChatDocument[]; citations?: Citation[]; usedWebSearch?: boolean };
 const ERROR_MESSAGE = 'Não foi possível preparar a resposta. Tente novamente em instantes.';
@@ -10,7 +11,8 @@ const ERROR_MESSAGE = 'Não foi possível preparar a resposta. Tente novamente e
 export class ChatStore implements OnDestroy {
   readonly messages = signal<Message[]>([]);
   readonly busy = signal(false);
-  readonly completed = signal<string[]>([]);
+  readonly graph = new GraphStore();
+  readonly completed = this.graph.completed;
   private destroyed = false;
   private controller?: AbortController;
   private timer?: ReturnType<typeof setTimeout>;
@@ -22,7 +24,7 @@ export class ChatStore implements OnDestroy {
     const value = question.trim();
     if (!value || value.length > 4000 || this.busy() || this.destroyed) return;
     this.busy.set(true);
-    this.completed.set([]);
+    this.graph.start();
     this.messages.update((messages) => [...messages, { role: 'user', text: value }, { role: 'assistant', text: '' }]);
     let sources: ChatDocument[] = [];
     let usedWebSearch = false;
@@ -31,7 +33,7 @@ export class ChatStore implements OnDestroy {
     try {
       for await (const event of this.chat.ask(value, this.controller.signal)) {
         if (this.destroyed) return;
-        this.completed.update((steps) => steps.includes(event.node) ? steps : [...steps, event.node]);
+        this.graph.record(event);
         if (event.node === 'retrieve') sources = event.documents;
         if (event.node === 'webSearch') usedWebSearch = true;
         if (event.node === 'answer') answer = event.answer;
@@ -53,7 +55,10 @@ export class ChatStore implements OnDestroy {
         }
       }
     } catch {
-      if (!this.destroyed) this.updateAssistant({ text: ERROR_MESSAGE, sources: [], usedWebSearch: false });
+      if (!this.destroyed) {
+        this.graph.fail();
+        this.updateAssistant({ text: ERROR_MESSAGE, sources: [], usedWebSearch: false });
+      }
     } finally {
       this.controller = undefined;
       if (!this.destroyed) this.busy.set(false);
