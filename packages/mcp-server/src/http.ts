@@ -1,10 +1,11 @@
 import { createMcpHandler } from '@modelcontextprotocol/server';
 import type { FastifyPluginAsync } from 'fastify';
 import { Readable } from 'node:stream';
-import { createMcpServer, type GetGraph } from './index.js';
+import { createMcpServer, type GetGraph, type CreateCallbacks } from './index.js';
 
 export interface McpHttpOptions {
   getGraph: GetGraph;
+  createCallbacks?: CreateCallbacks;
   /** Additional trusted hostnames, for explicitly configured reverse proxies. */
   allowedHosts?: readonly string[];
   /** Additional exact browser origins, including scheme and port. */
@@ -47,7 +48,7 @@ export const mcpHttpPlugin: FastifyPluginAsync<McpHttpOptions> = async (app, opt
       for (const [name, value] of Object.entries(request.headers)) {
         if (value !== undefined) headers.set(name, Array.isArray(value) ? value.join(', ') : value);
       }
-      const handler = createMcpHandler(() => createMcpServer(options.getGraph), { legacy: 'stateless', responseMode: 'auto' });
+      const handler = createMcpHandler(() => createMcpServer(options.getGraph, options.createCallbacks), { legacy: 'stateless', responseMode: 'auto' });
       try {
         const response = await handler.fetch(new Request(`${requestOrigin}/`, {
           method: 'POST', headers, body: request.body === undefined ? undefined : JSON.stringify(request.body),

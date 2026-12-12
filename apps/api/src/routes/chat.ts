@@ -1,15 +1,16 @@
 import { chatRequestSchema } from '@pantry-pilot/contracts';
+import type { Callbacks, CreateCallbacks } from '@pantry-pilot/mcp-server';
 import type { FastifyInstance } from 'fastify';
 import { toChatEvents } from './chat-events.js';
 import { ServiceUnavailableError } from '../errors.js';
 
 export interface GraphLike {
-  stream(input: { question: string }, options: { streamMode: 'updates' }):
+  stream(input: { question: string }, options: { streamMode: 'updates'; callbacks?: Callbacks }):
     AsyncIterable<unknown> | Promise<AsyncIterable<unknown>>;
 }
 export type GetChatGraph = () => GraphLike | Promise<GraphLike>;
 
-export function registerChatRoute(app: FastifyInstance, getGraph?: GetChatGraph): void {
+export function registerChatRoute(app: FastifyInstance, getGraph?: GetChatGraph, createCallbacks?: CreateCallbacks): void {
   app.post('/api/chat', async (request, reply) => {
     const parsed = chatRequestSchema.parse(request.body);
     if (!getGraph) throw new ServiceUnavailableError();
@@ -31,7 +32,8 @@ export function registerChatRoute(app: FastifyInstance, getGraph?: GetChatGraph)
     let closed = false;
     response.on('close', () => { closed = true; });
     try {
-      const stream = await graph.stream({ question: parsed.question }, { streamMode: 'updates' });
+      const callbacks = createCallbacks?.();
+      const stream = await graph.stream({ question: parsed.question }, { streamMode: 'updates', ...(callbacks ? { callbacks } : {}) });
       for await (const chunk of stream) {
         if (closed) break;
         for (const event of toChatEvents(chunk)) {

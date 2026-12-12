@@ -144,6 +144,19 @@ conexões do container. `LM_STUDIO_DOCKER_BASE_URL` permite definir outro endere
 o identificador de um modelo de chat disponível no LM Studio em `LM_STUDIO_CHAT_MODEL`.
 Após mudar essas variáveis, recrie a API para aplicar a configuração.
 
+### Observabilidade com Langfuse
+
+A instrumentação é opcional e cobre o chat e o MCP (stdio e HTTP). Para ativá-la,
+preencha `LANGFUSE_PUBLIC_KEY` e `LANGFUSE_SECRET_KEY` no `.env` e confira
+`LANGFUSE_BASE_URL` para a região do seu projeto. Sem as duas chaves, a aplicação
+funciona sem registrar traces. O Compose repassa essas variáveis para a API.
+
+Quando ativada, a integração envia dados das execuções do grafo ao Langfuse,
+incluindo possíveis perguntas, respostas e contexto recuperado. Não use dados
+sensíveis sem antes avaliar a política de retenção e acesso do seu projeto Langfuse.
+As chaves devem permanecer fora do Git. A exportação é assíncrona; encerramentos
+abruptos podem perder traces pendentes.
+
 ## Project status
 
 Architecture and product discovery are in progress. The repository already contains a

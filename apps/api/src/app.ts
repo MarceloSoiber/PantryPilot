@@ -6,9 +6,9 @@ import {
 import { checkDatabaseHealth, type DatabaseHealthChecker } from './database.js';
 import { registerChatRoute, type GetChatGraph } from './routes/chat.js';
 import { toProblemDetails } from './errors.js';
-import { mcpHttpPlugin, type GetGraph } from '@pantry-pilot/mcp-server';
+import { mcpHttpPlugin, type GetGraph, type CreateCallbacks } from '@pantry-pilot/mcp-server';
 
-export function buildApp(database: DatabaseHealthChecker, options: { getChatGraph?: GetChatGraph; getMcpGraph?: GetGraph } = {}) {
+export function buildApp(database: DatabaseHealthChecker, options: { getChatGraph?: GetChatGraph; getMcpGraph?: GetGraph; createCallbacks?: CreateCallbacks } = {}) {
   const app = Fastify({ logger: true });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -22,7 +22,7 @@ export function buildApp(database: DatabaseHealthChecker, options: { getChatGrap
     return healthResponseSchema.parse({ status: 'ok' });
   });
 
-  registerChatRoute(app, options.getChatGraph);
-  if (options.getMcpGraph) void app.register(mcpHttpPlugin, { prefix: '/api/mcp', getGraph: options.getMcpGraph });
+  registerChatRoute(app, options.getChatGraph, options.createCallbacks);
+  if (options.getMcpGraph) void app.register(mcpHttpPlugin, { prefix: '/api/mcp', getGraph: options.getMcpGraph, createCallbacks: options.createCallbacks });
   return app;
 }

@@ -14,9 +14,12 @@
     "test": "NODE_OPTIONS=--conditions=development tsx --test test/**/*.test.ts"
   },
   "dependencies": {
+    "@langfuse/langchain": "^6.2.0",
+    "@langfuse/otel": "^6.2.0",
+    "@opentelemetry/sdk-trace-node": "^2.12.0",
     "@pantry-pilot/agent": "file:../../packages/agent",
-    "@pantry-pilot/mcp-server": "file:../../packages/mcp-server",
     "@pantry-pilot/contracts": "file:../../packages/contracts",
+    "@pantry-pilot/mcp-server": "file:../../packages/mcp-server",
     "dotenv": "^16.5.0",
     "drizzle-orm": "^0.45.4",
     "fastify": "^5.2.1",

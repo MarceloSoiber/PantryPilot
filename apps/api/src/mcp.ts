@@ -4,8 +4,10 @@ import { fileURLToPath } from 'node:url';
 import { Pool } from 'pg';
 import { createMcpServer, startStdio } from '@pantry-pilot/mcp-server';
 import { createDemoGraph, createLocalGraphGetter } from './agent.js';
+import { initializeTracing } from './tracing.js';
 
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
+const tracing = initializeTracing();
 const demo = process.env.DEMO_MODE === 'true';
 if (!demo && !process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured');
 
@@ -14,7 +16,7 @@ const getGraph = pool ? createLocalGraphGetter(pool) : (() => {
   const graph = createDemoGraph();
   return () => graph;
 })();
-const server = createMcpServer(getGraph);
+const server = createMcpServer(getGraph, tracing?.createCallbacks);
 
-process.stdin.once('end', () => { void pool?.end(); });
+process.stdin.once('end', () => { void Promise.all([pool?.end(), tracing?.shutdown()]); });
 await startStdio(server);

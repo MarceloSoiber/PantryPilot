@@ -5,8 +5,10 @@ import { Pool } from 'pg';
 import { buildApp } from './app.js';
 import { createPostgresHealthChecker } from './database.js';
 import { createDemoGraph, createLocalGraphGetter } from './agent.js';
+import { initializeTracing } from './tracing.js';
 
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
+const tracing = initializeTracing();
 const demo = process.env.DEMO_MODE === 'true';
 
 const databaseUrl = process.env.DATABASE_URL;
@@ -25,7 +27,8 @@ const getGraph = pool ? createLocalGraphGetter(pool) : (() => {
   let graph: ReturnType<typeof createDemoGraph> | undefined;
   return () => graph ??= createDemoGraph();
 })();
-const app = buildApp(pool ? createPostgresHealthChecker(pool) : { check: async () => {} }, { getChatGraph: getGraph, getMcpGraph: getGraph });
+const app = buildApp(pool ? createPostgresHealthChecker(pool) : { check: async () => {} }, { getChatGraph: getGraph, getMcpGraph: getGraph, createCallbacks: tracing?.createCallbacks });
+app.addHook('onClose', async () => { await tracing?.shutdown(); });
 
 async function start() {
   try {
@@ -35,6 +38,7 @@ async function start() {
     });
   } catch (error) {
     app.log.error(error);
+    await tracing?.shutdown();
     await pool?.end();
     process.exit(1);
   }
