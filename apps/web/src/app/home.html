@@ -31,7 +31,7 @@
               @if (message.role === 'assistant') { <span class="avatar" aria-hidden="true">P</span> }
               <div><span class="message-label">{{ message.role === 'user' ? 'VOCÊ' : 'PANTRYPILOT' }}</span>
                 @if (message.usedWebSearch) { <p class="fallback-notice">O acervo local não foi suficiente para este pedido; uma busca complementar foi realizada.</p> }
-                <p class="message-text">{{ message.text }}</p>
+                <p class="message-text" [attr.aria-live]="message.role === 'assistant' && busy() ? 'off' : 'polite'">{{ message.text }}</p>
                 @if (message.sources?.length) {
                   <details class="sources"><summary>Documentos encontrados ({{ message.sources?.length }})</summary><p>Resultados da busca no acervo; podem não ter sido usados na resposta.</p><ul>@for (source of message.sources; track $index) { <li>@if (source.sourceUrl) { <a [href]="source.sourceUrl" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> } @else { {{ source.title }} } @if (source.sourceName) { <span> · {{ source.sourceName }}</span> }</li> }</ul></details>
                 }
@@ -40,7 +40,6 @@
           }
           @if (busy() && completed().includes('webSearch') && !completed().includes('answer')) { <p class="fallback-notice" role="status">O acervo local não foi suficiente para este pedido; uma busca complementar foi realizada.</p> }
           @if (busy()) { <p class="working" role="status">Preparando sua resposta<span aria-hidden="true">…</span></p> }
-          @if (error()) { <p class="chat-error" role="alert">{{ error() }}</p> }
         </div>
         <form class="composer" (submit)="$event.preventDefault(); submit(question.value, question)">
           <label for="question">Sua pergunta</label>

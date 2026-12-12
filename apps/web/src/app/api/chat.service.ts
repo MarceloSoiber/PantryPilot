@@ -57,13 +57,13 @@ class StreamEventError extends Error {}
 @Injectable({ providedIn: 'root' })
 export class ChatService {
   /** Consume completed-node SSE updates, including frames split across chunks. */
-  async *ask(question: string): AsyncGenerator<ChatEvent> {
+  async *ask(question: string, signal?: AbortSignal): AsyncGenerator<ChatEvent> {
     let reader: ReadableStreamDefaultReader<Uint8Array> | undefined;
     let finished = false;
     try {
       const response = await fetch('/api/chat', {
         method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'text/event-stream' },
-        body: JSON.stringify({ question }),
+        body: JSON.stringify({ question }), ...(signal ? { signal } : {}),
       });
       if (!response.ok || !response.body || !response.headers.get('content-type')?.toLowerCase().startsWith('text/event-stream')) throw new Error();
       reader = response.body.getReader();
