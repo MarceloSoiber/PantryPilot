@@ -46,7 +46,8 @@
         </div>
         <form class="composer" (submit)="$event.preventDefault(); submit(question.value, question)">
           <label for="question">Sua pergunta</label>
-          <div class="composer-row"><textarea #question id="question" name="question" rows="2" maxlength="4000" required placeholder="Ex.: Tenho arroz, tomate e grão-de-bico. O que posso preparar?"></textarea><button type="submit" [disabled]="busy()">Enviar <span aria-hidden="true">↗</span></button></div>
+          <div class="composer-row"><textarea #question id="question" name="question" rows="2" maxlength="4000" required aria-describedby="question-help" (input)="draft.set(question.value)" (keydown)="onQuestionKeydown($event, question)" placeholder="Ex.: Tenho arroz, tomate e grão-de-bico. O que posso preparar?"></textarea><button type="submit" [disabled]="busy() || !draft().trim()">Enviar <span aria-hidden="true">↗</span></button></div>
+          <p id="question-help">Enter envia · Shift+Enter insere uma nova linha.</p>
         </form>
       </div>
       <aside class="process-card" aria-labelledby="process-title">
