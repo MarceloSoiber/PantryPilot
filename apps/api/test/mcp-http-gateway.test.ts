@@ -5,11 +5,23 @@ import { buildApp } from '../src/app.js';
 test('MCP gateway handles stateless requests from the web origin without network access', async (t) => {
   t.mock.method(globalThis, 'fetch', async () => { throw new Error('unexpected network request'); });
   const seen: string[] = [];
-  const getGraph = () => ({ async invoke({ question }: { question: string }) {
-    seen.push(question);
-    return { finalAnswer: 'Resposta culinária com fonte.' };
-  } });
-  const app = buildApp({ async check() {} }, { getMcpGraph: getGraph });
+  let initializations = 0;
+  const graph = {
+    async invoke({ question }: { question: string }) {
+      seen.push(question);
+      return { finalAnswer: 'Resposta culinária com fonte.' };
+    },
+    async *stream({ question }: { question: string }) {
+      seen.push(question);
+      yield { answer: { answer: 'Resposta culinária com fonte.' } };
+    },
+  };
+  let initialized: typeof graph | undefined;
+  const getGraph = () => {
+    if (!initialized) { initializations++; initialized = graph; }
+    return initialized;
+  };
+  const app = buildApp({ async check() {} }, { getChatGraph: getGraph, getMcpGraph: getGraph });
   const headers = {
     host: 'localhost:4200',
     origin: 'http://localhost:4200',
@@ -31,12 +43,18 @@ test('MCP gateway handles stateless requests from the web origin without network
     return payload.result;
   }
   try {
+    await app.ready();
+    assert.equal(initializations, 0);
+    const chat = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'O que cozinhar?' } });
+    assert.equal(chat.statusCode, 200);
+    assert.match(chat.body, /Resposta culinária com fonte/);
     await rpc(1, 'initialize', { protocolVersion: '2025-03-26', capabilities: {}, clientInfo: { name: 'test', version: '1' } });
     const listing = await rpc(2, 'tools/list');
     assert.deepEqual(listing.tools.map(({ name }: { name: string }) => name), ['perguntar']);
     const result = await rpc(3, 'tools/call', { name: 'perguntar', arguments: { question: 'Como usar arroz?' } });
     assert.deepEqual(result.content, [{ type: 'text', text: 'Resposta culinária com fonte.' }]);
-    assert.deepEqual(seen, ['Como usar arroz?']);
+    assert.deepEqual(seen, ['O que cozinhar?', 'Como usar arroz?']);
+    assert.equal(initializations, 1);
     for (const method of ['GET', 'DELETE'] as const) {
       const response = await app.inject({ method, url: '/api/mcp', headers });
       assert.equal(response.statusCode, 405);

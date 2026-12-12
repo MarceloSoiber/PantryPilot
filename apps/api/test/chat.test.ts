@@ -77,9 +77,34 @@ test('chat emits a generic error and closes when the graph fails midstream', asy
 });
 
 test('invalid node updates fail closed instead of exposing arbitrary state', async () => {
-  const app = buildApp(database, { getChatGraph: () => ({ async *stream() { yield { other: { secret: 'hidden' } }; } });
+  const app = buildApp(database, { getChatGraph: () => ({ async *stream() { yield { other: { secret: 'hidden' } }; } }) });
   const response = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
   assert.match(response.body, /event: error/);
   assert.doesNotMatch(response.body, /hidden/);
   await app.close();
+});
+
+test('initializes lazily after input validation, hides initialization errors and retries', async () => {
+  let calls = 0;
+  const app = buildApp(database, { getChatGraph: async () => {
+    calls++;
+    if (calls === 1) throw new Error('private initialization detail');
+    return { async *stream() { yield { answer: { answer: 'Resposta pronta' } }; } };
+  } });
+  try {
+    await app.ready();
+    assert.equal(calls, 0);
+    assert.equal((await app.inject({ method: 'POST', url: '/api/chat', payload: { question: ' ' } })).statusCode, 400);
+    assert.equal(calls, 0);
+    const failed = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
+    assert.equal(failed.statusCode, 503);
+    assert.doesNotMatch(failed.headers['content-type'] ?? '', /text\/event-stream/);
+    assert.doesNotMatch(failed.body, /private initialization detail/);
+    const retried = await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } });
+    assert.equal(retried.statusCode, 200);
+    assert.match(retried.body, /Resposta pronta/);
+    assert.equal(calls, 2);
+  } finally {
+    await app.close();
+  }
 });

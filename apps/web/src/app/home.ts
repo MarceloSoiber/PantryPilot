@@ -1,6 +1,6 @@
-import { ChangeDetectionStrategy, Component, signal } from '@angular/core';
+import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/core';
 import { RouterLink } from '@angular/router';
-import { streamChat, type ChatEvent } from './chat-stream';
+import { ChatService } from './api/chat.service';
 import { HealthStatus } from './health/health-status';
 
 type Source = { title: string; sourceName?: string; sourceUrl?: string };
@@ -14,6 +14,7 @@ type Message = { role: 'user' | 'assistant'; text: string; sources?: Source[]; u
   changeDetection: ChangeDetectionStrategy.OnPush,
 })
 export class Home {
+  private readonly chat = inject(ChatService);
   protected readonly messages = signal<Message[]>([]);
   protected readonly busy = signal(false);
   protected readonly error = signal('');
@@ -36,14 +37,14 @@ export class Home {
     let sources: Source[] = [];
     let usedWebSearch = false;
     try {
-      await streamChat(value, (event: ChatEvent) => {
+      for await (const event of this.chat.ask(value)) {
         this.completed.update((steps) => steps.includes(event.node) ? steps : [...steps, event.node]);
         if (event.node === 'retrieve') sources = event.documents;
         if (event.node === 'webSearch') usedWebSearch = true;
         if (event.node === 'answer') {
           this.messages.update((messages) => [...messages, { role: 'assistant', text: event.answer, sources, usedWebSearch }]);
         }
-      });
+      }
     } catch {
       this.error.set('Não foi possível preparar a resposta. Tente novamente em instantes.');
     } finally {
