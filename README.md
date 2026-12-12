@@ -12,6 +12,8 @@ recipes and techniques to answer questions about ingredients, preparation, and
 substitutions. It uses Angular, Fastify, LangGraph, PostgreSQL with pgvector, and
 local models through LM Studio. An offline demo mode uses synthetic data.
 
+<img width="1901" height="650" alt="Screenshot From 2026-12-12 15-09-23" src="https://github.com/user-attachments/assets/6a4398f0-7611-4e55-9abf-9d643d842102" />
+
 ## Current architecture
 
 ```mermaid
