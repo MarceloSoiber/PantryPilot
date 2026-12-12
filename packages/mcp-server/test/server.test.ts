@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { InMemoryTransport, LATEST_PROTOCOL_VERSION, type JSONRPCMessage } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
-import { createMcpServer, type GetGraph } from '../src/index.js';
+import { createMcpServer, type GetGraph, type CreateCallbacks } from '../src/index.js';
 import { buildGraph } from '@pantry-pilot/agent/graph';
 import { createDemoNodes } from '@pantry-pilot/agent/demo';
 
-async function connect(getGraph: GetGraph) {
-  const server = createMcpServer(getGraph);
+async function connect(getGraph: GetGraph, createCallbacks?: CreateCallbacks) {
+  const server = createMcpServer(getGraph, createCallbacks);
   const [client, serverTransport] = InMemoryTransport.createLinkedPair();
   const pending = new Map<number, (message: JSONRPCMessage) => void>();
   let nextId = 0;
@@ -85,5 +85,25 @@ test('runs the actual offline demo graph through MCP', async (t) => {
     assert.notEqual(result.isError, true);
     assert.match(result.content[0]?.text ?? '', /Modo demonstração/);
     assert.match(result.content[0]?.text ?? '', /evidência disponível é insuficiente/);
+  } finally { await session.close(); }
+});
+
+
+test('creates separate callbacks for each tool execution', async () => {
+  const received: unknown[] = [];
+  const created: unknown[] = [];
+  const session = await connect(
+    () => ({ async invoke(_input, options) { received.push(options?.callbacks); return { finalAnswer: 'ok' }; } }),
+    () => { const callbacks: [] = []; created.push(callbacks); return callbacks; },
+  );
+  try {
+    for (let i = 0; i < 2; i++) {
+      const response = await session.request('tools/call', { name: 'perguntar', arguments: { question: 'arroz' } });
+      assert.ok('result' in response);
+    }
+    assert.equal(created.length, 2);
+    assert.notEqual(created[0], created[1]);
+    assert.equal(received[0], created[0]);
+    assert.equal(received[1], created[1]);
   } finally { await session.close(); }
 });

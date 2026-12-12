@@ -1,15 +1,19 @@
 import { McpServer } from '@modelcontextprotocol/server';
 import { serveStdio } from '@modelcontextprotocol/server/stdio';
+import type { Callbacks } from '@langchain/core/callbacks/manager';
 import { chatRequestSchema } from '@pantry-pilot/contracts';
 
+export type { Callbacks };
+export type CreateCallbacks = () => Callbacks | undefined;
+
 export interface QuestionGraph {
-  invoke(input: { question: string }): Promise<{ finalAnswer: string }>;
+  invoke(input: { question: string }, options?: { callbacks?: Callbacks }): Promise<{ finalAnswer: string }>;
 }
 
 export type GetGraph = () => QuestionGraph | Promise<QuestionGraph>;
 
 /** Expose the existing culinary graph through a single tool. */
-export function createMcpServer(getGraph: GetGraph): McpServer {
+export function createMcpServer(getGraph: GetGraph, createCallbacks?: CreateCallbacks): McpServer {
   const server = new McpServer({ name: 'pantry-pilot', version: '0.1.0' });
   server.registerTool('perguntar', {
     title: 'Perguntar ao PantryPilot',
@@ -18,7 +22,8 @@ export function createMcpServer(getGraph: GetGraph): McpServer {
   }, async ({ question }) => {
     try {
       const graph = await getGraph();
-      const { finalAnswer } = await graph.invoke({ question });
+      const callbacks = createCallbacks?.();
+      const { finalAnswer } = await graph.invoke({ question }, callbacks ? { callbacks } : undefined);
       if (typeof finalAnswer !== 'string' || !finalAnswer.trim()) throw new Error('Invalid graph output');
       return { content: [{ type: 'text', text: finalAnswer }] };
     } catch {

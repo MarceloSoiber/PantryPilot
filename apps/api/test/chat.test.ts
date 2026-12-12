@@ -108,3 +108,25 @@ test('initializes lazily after input validation, hides initialization errors and
     await app.close();
   }
 });
+
+
+test('creates separate callbacks for each chat execution', async () => {
+  const received: unknown[] = [];
+  const created: unknown[] = [];
+  const app = buildApp(database, {
+    getChatGraph: () => ({ async *stream(_input, options) {
+      received.push(options.callbacks);
+      yield { answer: { answer: 'ok' } };
+    } }),
+    createCallbacks: () => { const callbacks: [] = []; created.push(callbacks); return callbacks; },
+  });
+  try {
+    for (let i = 0; i < 2; i++) {
+      assert.equal((await app.inject({ method: 'POST', url: '/api/chat', payload: { question: 'Olá' } })).statusCode, 200);
+    }
+    assert.equal(created.length, 2);
+    assert.notEqual(created[0], created[1]);
+    assert.equal(received[0], created[0]);
+    assert.equal(received[1], created[1]);
+  } finally { await app.close(); }
+});

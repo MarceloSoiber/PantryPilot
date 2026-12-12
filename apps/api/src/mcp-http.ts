@@ -5,8 +5,10 @@ import Fastify from 'fastify';
 import { Pool } from 'pg';
 import { mcpHttpPlugin } from '@pantry-pilot/mcp-server';
 import { createDemoGraph, createLocalGraphGetter } from './agent.js';
+import { initializeObservability } from './observability.js';
 
 config({ path: resolve(dirname(fileURLToPath(import.meta.url)), '../../../.env') });
+const tracing = initializeObservability();
 const demo = process.env.DEMO_MODE === 'true';
 if (!demo && !process.env.DATABASE_URL) throw new Error('DATABASE_URL must be configured');
 const port = Number(process.env.MCP_HTTP_PORT ?? '3100');
@@ -17,8 +19,8 @@ const getGraph = pool ? createLocalGraphGetter(pool) : (() => {
   return () => graph;
 })();
 const app = Fastify({ logger: true });
-await app.register(mcpHttpPlugin, { prefix: '/mcp', getGraph });
-app.addHook('onClose', async () => { await pool?.end(); });
+await app.register(mcpHttpPlugin, { prefix: '/mcp', getGraph, createCallbacks: tracing?.createCallbacks });
+app.addHook('onClose', async () => { await pool?.end(); await tracing?.shutdown(); });
 try {
   await app.listen({ host: '127.0.0.1', port });
 } catch (error) {
