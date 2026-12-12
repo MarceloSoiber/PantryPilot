@@ -21,6 +21,11 @@ Uma falha após o início da resposta produz `event: error` com uma mensagem
 genérica e encerra o fluxo. Não há evento por token. O cliente deve tratar o
 fechamento sem uma resposta `answer` como execução incompleta.
 
+No frontend, `ChatService.ask(question)` consome o fluxo e entrega os eventos
+como gerador assíncrono. A mensagem do evento de erro é lançada ao consumidor;
+falhas de transporte ou frames inválidos produzem uma mensagem genérica. Ao
+interromper a iteração, o leitor do fluxo é cancelado e liberado.
+
 O grafo é responsável por chamar o nó de resposta e aplicar seus guardrails antes
 de emitir `answer`. O filtro atual é baseado em termos e não cobre todas as
 formas de expressar riscos culinários; o SSE não aumenta essa cobertura.
@@ -31,3 +36,4 @@ uma política de fontes aprovada; a resposta informa evidência insuficiente.
 No modo `DEMO_MODE=true`, usa exclusivamente dados e respostas simulados, em
 memória, sem rede ou banco. Nesse modo o health indica apenas que o servidor de
 demo responde; não verifica PostgreSQL nem modelos.
+O seed do corpus é exclusivo do modo real e recusa a execução com `DEMO_MODE=true`.

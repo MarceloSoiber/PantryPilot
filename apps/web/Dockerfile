@@ -10,7 +10,7 @@ WORKDIR /app
 COPY --from=pruner /app/out/json/ .
 RUN npm ci
 COPY --from=pruner /app/out/full/ .
-RUN npm run build --workspace=@pantry-pilot/web
+RUN TURBO_TELEMETRY_DISABLED=1 npx turbo run build --filter=@pantry-pilot/web
 
 FROM nginxinc/nginx-unprivileged:1.27-alpine AS runner
 COPY apps/web/nginx.conf /etc/nginx/conf.d/default.conf

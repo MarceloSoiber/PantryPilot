@@ -1,0 +1,56 @@
+<a class="skip-link" href="#main-content">Pular para o conteúdo</a>
+
+<main id="main-content">
+  <section class="hero" aria-labelledby="page-title">
+    <p class="eyebrow">PANTRYPILOT · DESPENSA INTELIGENTE</p>
+    <h1 id="page-title">Cozinhe bem<br /><em>com o que já tem.</em></h1>
+    <p class="intro">Uma cozinha mais prática começa pela sua despensa. O PantryPilot está preparando sugestões claras, rastreáveis e feitas para a sua rotina.</p>
+    <app-health-status />
+    <a class="health-link" routerLink="/health">Ver estado do serviço <span aria-hidden="true">↗</span></a>
+  </section>
+
+  <aside class="pantry-card" aria-label="Prévia da despensa">
+    <div class="card-topline"><span>DESPENSA DE HOJE</span><span>01 / 03</span></div>
+    <ul><li><span>Grão-de-bico</span><b>01 lata</b></li><li><span>Tomate</span><b>03 un.</b></li><li><span>Arroz</span><b>01 xíc.</b></li><li><span>Cebola</span><b>01 un.</b></li></ul>
+    <div class="card-footer">Em breve: sugestões a partir destes ingredientes.</div>
+  </aside>
+
+  <section class="chat-section" aria-labelledby="chat-title">
+    <div class="chat-heading">
+      <div><p class="eyebrow">UM POUCO DE INSPIRAÇÃO</p><h2 id="chat-title">Vamos cozinhar <em>juntos?</em></h2></div>
+      <p>Conte o que tem em casa e descubra possibilidades para a sua próxima refeição.</p>
+    </div>
+    <div class="chat-layout">
+      <div class="conversation">
+        <div class="conversation-header"><span>CONVERSA NA COZINHA</span><span>PantryPilot · assistente culinário</span></div>
+        <p class="safety-notice"><strong>Orientação informativa.</strong> Em caso de alergias ou dúvidas sobre conservação e segurança alimentar, consulte profissionais e fontes oficiais. Não é possível garantir ausência de contaminação cruzada.</p>
+        <div class="messages" aria-live="polite" aria-relevant="additions text">
+          <div class="message assistant"><span class="avatar" aria-hidden="true">P</span><div><span class="message-label">PANTRYPILOT</span><p>Olá! Quais ingredientes você tem por aí? Conte também quanto tempo tem e se há alguma preferência alimentar.</p></div></div>
+          @for (message of messages(); track $index) {
+            <div class="message" [class.user]="message.role === 'user'" [class.assistant]="message.role === 'assistant'">
+              @if (message.role === 'assistant') { <span class="avatar" aria-hidden="true">P</span> }
+              <div><span class="message-label">{{ message.role === 'user' ? 'VOCÊ' : 'PANTRYPILOT' }}</span>
+                @if (message.usedWebSearch) { <p class="fallback-notice">O acervo local não foi suficiente para este pedido; uma busca complementar foi realizada.</p> }
+                <p class="message-text" [attr.aria-live]="message.role === 'assistant' && busy() ? 'off' : 'polite'">{{ message.text }}</p>
+                @if (message.citations?.length) {
+                  <details class="sources"><summary>Fontes consultadas ({{ message.citations?.length }})</summary><ul>@for (citation of message.citations; track citation.url) { <li><a [href]="citation.url" target="_blank" rel="noopener noreferrer">{{ citation.label }}</a><span> · {{ citation.origin }}</span></li> }</ul></details>
+                }
+                @if (message.sources?.length) {
+                  <details class="sources"><summary>Documentos encontrados ({{ message.sources?.length }})</summary><p>Resultados da busca no acervo; podem não ter sido usados na resposta.</p><ul>@for (source of message.sources; track $index) { <li>@if (source.sourceUrl) { <a [href]="source.sourceUrl" target="_blank" rel="noopener noreferrer">{{ source.title }}</a> } @else { {{ source.title }} } @if (source.sourceName) { <span> · {{ source.sourceName }}</span> }</li> }</ul></details>
+                }
+              </div>
+            </div>
+          }
+          @if (busy() && completed().includes('webSearch') && !completed().includes('answer')) { <p class="fallback-notice" role="status">O acervo local não foi suficiente para este pedido; uma busca complementar foi realizada.</p> }
+          @if (busy()) { <p class="working" role="status">Preparando sua resposta<span aria-hidden="true">…</span></p> }
+        </div>
+        <form class="composer" (submit)="$event.preventDefault(); submit(question.value, question)">
+          <label for="question">Sua pergunta</label>
+          <div class="composer-row"><textarea #question id="question" name="question" rows="2" maxlength="4000" required aria-describedby="question-help" (input)="draft.set(question.value)" (keydown)="onQuestionKeydown($event, question)" placeholder="Ex.: Tenho arroz, tomate e grão-de-bico. O que posso preparar?"></textarea><button type="submit" [disabled]="busy() || !draft().trim()">Enviar <span aria-hidden="true">↗</span></button></div>
+          <p id="question-help">Enter envia · Shift+Enter insere uma nova linha.</p>
+        </form>
+      </div>
+      <app-graph-panel [graph]="graph" />
+    </div>
+  </section>
+</main>

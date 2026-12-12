@@ -7,11 +7,18 @@ export interface GraphLike {
   stream(input: { question: string }, options: { streamMode: 'updates' }):
     AsyncIterable<unknown> | Promise<AsyncIterable<unknown>>;
 }
+export type GetChatGraph = () => GraphLike | Promise<GraphLike>;
 
-export function registerChatRoute(app: FastifyInstance, graph?: GraphLike): void {
+export function registerChatRoute(app: FastifyInstance, getGraph?: GetChatGraph): void {
   app.post('/api/chat', async (request, reply) => {
     const parsed = chatRequestSchema.parse(request.body);
-    if (!graph) throw new ServiceUnavailableError();
+    if (!getGraph) throw new ServiceUnavailableError();
+    let graph: GraphLike;
+    try {
+      graph = await getGraph();
+    } catch {
+      throw new ServiceUnavailableError();
+    }
 
     reply.hijack();
     const response = reply.raw;

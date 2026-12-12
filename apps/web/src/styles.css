@@ -1,3 +1,15 @@
-/* You can add global styles to this file, and also import other style files */
-html { background: #f7f2e8; }
+:root {
+  --ink: #243127;
+  --muted: #647066;
+  --paper: #f7f2e8;
+  --card: #fffdf8;
+  --sage: #8ca28f;
+  --sage-deep: #496152;
+  --clay: #c95f44;
+  --line: #d9d3c7;
+  --font-primary: Georgia, 'Times New Roman', serif;
+  --font-label: 'Courier New', monospace;
+  --font-secondary: Arial, sans-serif;
+}
+html { background: var(--paper); }
 body { margin: 0; }

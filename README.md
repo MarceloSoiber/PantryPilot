@@ -106,12 +106,43 @@ O workflow [CI](.github/workflows/ci.yml) roda em todo pull request e em pushes 
 `main`. Ele instala as dependências, executa typecheck e testes, gera os builds e
 valida as imagens Docker. Não contém deploy, credenciais ou integrações de cloud.
 
+Para executar o teste de ponta a ponta do chat, use Node.js 22.22.3 ou superior e
+instale o Chromium do Playwright uma vez:
+
+```bash
+npx playwright install chromium
+npm run test:e2e --workspace=@pantry-pilot/web
+```
+
+O teste inicia API em modo demo e frontend em portas locais isoladas (3311 e 4311).
+Ele não usa banco, LM Studio nem rede externa. Os dados e as buscas da demo são
+simulados e não devem ser apresentados como fontes culinárias verificadas.
+
 ### Stack local em containers
 
 `docker-compose --env-file .env up --build` sobe Postgres + pgvector, API e Web.
 O Web fica em `http://localhost:4200` e encaminha `/api` para a API. O banco desta
 composição é efêmero: não há volume declarado e seus dados são descartados quando o
 container é removido. Ele é exclusivo para desenvolvimento local, nunca Cloud SQL.
+
+Para desenvolvimento com atualização automática do frontend e reinício da API ao
+editar o código, use a configuração adicional:
+
+```bash
+docker-compose --env-file .env -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+O frontend permanece em `http://localhost:4200` e usa o proxy para a API na rede
+dos containers. A primeira inicialização instala dependências na imagem; ao alterar
+`package.json` ou o lockfile, reconstrua as imagens com `--build`. O banco continua
+efêmero: recriar ou remover seu container pode descartar os dados existentes.
+
+No Compose de desenvolvimento, a API acessa o LM Studio no host por
+`http://host.docker.internal:1234/v1`. O servidor do LM Studio deve aceitar
+conexões do container. `LM_STUDIO_DOCKER_BASE_URL` permite definir outro endereço;
+`LM_STUDIO_CHAT_MODEL` e `LM_STUDIO_EMBEDDING_MODEL` selecionam os modelos. Configure
+o identificador de um modelo de chat disponível no LM Studio em `LM_STUDIO_CHAT_MODEL`.
+Após mudar essas variáveis, recrie a API para aplicar a configuração.
 
 ## Project status
 

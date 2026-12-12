@@ -13,6 +13,8 @@ docs/PROJECT_REFERENCES_LOCAL.md
 node_modules/
 .turbo/
 dist/
+playwright-report/
+test-results/
 
 # Local containers and database state.
 .data/

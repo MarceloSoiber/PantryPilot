@@ -104,7 +104,8 @@ até 30 minutos e sem lactose.”*
 | Decidido | Stack inicial | TypeScript, Fastify, Zod e npm workspaces | Base local mínima para API e contratos compartilhados; ver ADR-002 |
 | Decidido | Orquestração | LangGraph com nós injetáveis e número limitado de buscas | Fluxo alinhado à referência da aula, com demo offline e testes determinísticos |
 | Decidido | Integração MCP | Uma ferramenta culinária com transportes stdio e HTTP stateless local | Reutiliza respostas e guardrails; HTTP sem autenticação deve permanecer local |
-| Decidido | Composição do grafo local | O pacote de agente compõe os clientes locais e o grafo; a API fornece banco e tabelas | Um getter reutiliza a instância por composição, sem compartilhar estado entre processos |
+| Decidido | Composição do grafo local | O pacote de agente compõe os clientes locais e o grafo; a API fornece banco e tabelas | Um getter compartilhado por chat e MCP constrói o grafo sob demanda e reutiliza a instância no processo |
+| Decidido | Navegação web | A página inicial mantém o chat; `/health` mostra o estado reportado pela API com o mesmo componente de status | Separa navegação e apresentação sem interpretar o health como verificação completa das dependências |
 | Em aberto | Restrições suportadas | Quais filtros entrarão no MVP | Necessário para modelagem de dados e guardrails |
 
 ## 7. Próxima decisão

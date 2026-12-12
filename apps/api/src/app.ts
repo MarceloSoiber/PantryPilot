@@ -4,11 +4,11 @@ import {
   type HealthResponse,
 } from '@pantry-pilot/contracts';
 import { checkDatabaseHealth, type DatabaseHealthChecker } from './database.js';
-import { registerChatRoute, type GraphLike } from './routes/chat.js';
+import { registerChatRoute, type GetChatGraph } from './routes/chat.js';
 import { toProblemDetails } from './errors.js';
 import { mcpHttpPlugin, type GetGraph } from '@pantry-pilot/mcp-server';
 
-export function buildApp(database: DatabaseHealthChecker, graph?: GraphLike, getGraph?: GetGraph) {
+export function buildApp(database: DatabaseHealthChecker, options: { getChatGraph?: GetChatGraph; getMcpGraph?: GetGraph } = {}) {
   const app = Fastify({ logger: true });
 
   app.setErrorHandler((error, _request, reply) => {
@@ -22,7 +22,7 @@ export function buildApp(database: DatabaseHealthChecker, graph?: GraphLike, get
     return healthResponseSchema.parse({ status: 'ok' });
   });
 
-  registerChatRoute(app, graph);
-  if (getGraph) void app.register(mcpHttpPlugin, { prefix: '/api/mcp', getGraph });
+  registerChatRoute(app, options.getChatGraph);
+  if (options.getMcpGraph) void app.register(mcpHttpPlugin, { prefix: '/api/mcp', getGraph: options.getMcpGraph });
   return app;
 }

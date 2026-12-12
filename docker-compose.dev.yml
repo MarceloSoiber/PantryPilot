@@ -1,0 +1,35 @@
+services:
+  api:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "dev", "--workspace=@pantry-pilot/api"]
+    environment:
+      HOST: 0.0.0.0
+      LM_STUDIO_BASE_URL: ${LM_STUDIO_DOCKER_BASE_URL:-http://host.docker.internal:1234/v1}
+      LM_STUDIO_EMBEDDING_MODEL: ${LM_STUDIO_EMBEDDING_MODEL:-text-embedding-embeddinggemma-300m-qat}
+      LM_STUDIO_CHAT_MODEL: ${LM_STUDIO_CHAT_MODEL:-local-model}
+      DEMO_MODE: ${DEMO_MODE:-false}
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - ./apps/api/src:/app/apps/api/src:ro
+      - ./packages/agent/src:/app/packages/agent/src:ro
+      - ./packages/contracts/src:/app/packages/contracts/src:ro
+      - ./packages/mcp-server/src:/app/packages/mcp-server/src:ro
+
+  web:
+    build:
+      context: .
+      dockerfile: Dockerfile.dev
+    command: ["npm", "run", "ng", "--workspace=@pantry-pilot/web", "--", "serve", "--host", "0.0.0.0", "--port", "8080", "--poll", "1000", "--proxy-config", "proxy.container.json"]
+    environment:
+      NODE_OPTIONS: --conditions=development
+    volumes:
+      - ./apps/web/src:/app/apps/web/src:ro
+      - ./apps/web/public:/app/apps/web/public:ro
+      - ./apps/web/proxy.container.json:/app/apps/web/proxy.container.json:ro
+      - ./packages/contracts/src:/app/packages/contracts/src:ro
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:8080/').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))"]
+      start_period: 40s
