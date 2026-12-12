@@ -2,12 +2,68 @@
 
 > Cook more with what you already have.
 
-PantryPilot is a portfolio project for an AI-powered cooking assistant. It will turn
-available ingredients, time constraints and dietary preferences into practical recipes,
-substitutions and clear preparation guidance.
+> **Aviso:** o PantryPilot fornece sugestões culinárias e não substitui orientação
+> médica, nutricional ou de segurança alimentar. Em caso de alergias, dúvidas sobre
+> conservação ou manipulação de alimentos, consulte fontes e profissionais adequados.
+> O sistema não garante ausência de alérgenos ou contaminação cruzada.
 
-The project is being designed around reliable answers: curated culinary sources,
-traceable evidence, explicit creative adaptations and safety-oriented guardrails.
+O PantryPilot é um projeto de portfólio: um assistente culinário que busca evidências
+em um corpus de receitas e técnicas para responder perguntas sobre ingredientes,
+preparo e substituições. Usa Angular, Fastify, LangGraph, PostgreSQL com pgvector e
+modelos locais pelo LM Studio. Há um modo demo com dados sintéticos e sem rede.
+
+## Arquitetura atual
+
+```mermaid
+flowchart LR
+    user["Pessoa no navegador"] --> web["Angular / Web"]
+    web -->|"Proxy /api"| api["API Fastify"]
+    mcpClient["Cliente MCP"] -->|"HTTP /api/mcp"| api
+    mcpClient -->|"stdio ou HTTP local"| standalone["MCP standalone"]
+    api --> agentGraph["Grafo LangGraph"]
+    standalone --> agentGraph
+    agentGraph --> db[("PostgreSQL + pgvector")]
+    agentGraph --> models["LM Studio local: chat e embeddings"]
+    api -. "traces opcionais" .-> langfuse["Langfuse Cloud"]
+    standalone -. "traces opcionais" .-> langfuse
+```
+
+Os transportes MCP standalone executam seus próprios processos e suas próprias
+instâncias do grafo. O Compose local publica Web, API e banco no loopback do host.
+Não há infraestrutura Google Cloud configurada neste repositório.
+
+## Grafo do agente
+
+```mermaid
+flowchart TB
+    start(["Início"]) --> agentGraph["Recuperar evidências"]
+    agentGraph --> grade["Avaliar cobertura"]
+    grade --> decision{"Evidência suficiente ou limite atingido?"}
+    decision -->|"Sim"| answer["Gerar resposta e avisos"]
+    answer --> finish(["Fim"])
+    decision -->|"Não"| search["Busca complementar"]
+    search --> agentGraph
+```
+
+O grafo genérico limita as tentativas de busca. Na composição local atual, o limite
+é zero: a busca web está desativada até existir uma política de fontes aprovada.
+Quando a evidência é insuficiente, o agente informa essa limitação na resposta.
+
+## Pipeline atual
+
+```mermaid
+flowchart LR
+    change["Pull request ou push em main"] --> checkout["Checkout"]
+    checkout --> setup["Node.js 22.22.3 e npm ci"]
+    setup --> types["Typecheck"]
+    types --> tests["Testes"]
+    tests --> build["Build das aplicações"]
+    build --> compose["Validar configuração Compose"]
+    compose --> images["Build das imagens API e Web"]
+```
+
+O workflow verifica o projeto e constrói imagens; ele não publica nem implanta
+serviços. Deploy e estratégia canário ainda não estão implementados.
 
 ## API local
 
@@ -42,8 +98,8 @@ DEMO_MODE=true node --import tsx apps/api/examples/web-fallback.ts "Como prepara
 O exemplo usa embeddings reais do LM Studio e exibe os trechos e a dimensão dos
 vetores, sem gravar documentos no banco. Para consultar o provedor real, omita
 `DEMO_MODE=true` e configure as credenciais de busca em `.env`. Essa é uma
-demonstração isolada do nó de busca: o grafo completo, incluindo avaliação e
-resposta por LLM, ainda não está conectado à rota de chat.
+demonstração isolada do nó de busca: a composição do chat real mantém a busca
+web desativada, embora o grafo completo já esteja conectado à rota de chat.
 
 Os provedores reais de busca usam timeout de 10 segundos por tentativa. Por
 instância, são feitas até três tentativas com espera exponencial de 250 ms e
@@ -176,12 +232,11 @@ simultâneas ou já iniciadas podem ultrapassá-lo. O uso do MCP no mesmo proces
 conta no orçamento, mas a verificação de admissão é feita apenas no chat.
 Atrás do proxy, vários clientes podem compartilhar o endereço observado pela API.
 
-## Project status
+## Estado do projeto
 
-Architecture and product discovery are in progress. The repository already contains a
-licensed seed corpus and a framework-neutral project foundation; the application stack
-will be selected before implementation begins. The first version will focus on quick
-pantry recipes and transparent ingredient substitutions.
+O projeto já inclui chat, grafo com corpus local, modo demo e transportes MCP. A
+política de fontes web, uma implantação pública e a coleta HTTP das métricas ainda
+estão pendentes.
 
 ## Documentation
 
