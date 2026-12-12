@@ -1,52 +1,50 @@
 import { TestBed } from '@angular/core/testing';
+import { provideRouter } from '@angular/router';
+import { RouterTestingHarness } from '@angular/router/testing';
 import { vi } from 'vitest';
-import { App } from './app';
+import { routes } from './app.routes';
 
-describe('App', () => {
-  beforeEach(async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn().mockResolvedValue(
-        new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
-      ),
-    );
-
-    await TestBed.configureTestingModule({
-      imports: [App],
-    })
-      .compileComponents();
+describe('navegação e estado do serviço', () => {
+  beforeEach(() => {
+    vi.stubGlobal('fetch', vi.fn().mockResolvedValue(
+      new Response(JSON.stringify({ status: 'ok' }), { status: 200 }),
+    ));
+    TestBed.configureTestingModule({ providers: [provideRouter(routes)] });
   });
 
   afterEach(() => vi.unstubAllGlobals());
 
-  it('should create the app', () => {
-    const fixture = TestBed.createComponent(App);
-    const app = fixture.componentInstance;
-    expect(app).toBeTruthy();
+  async function navigate(url: string): Promise<RouterTestingHarness> {
+    const harness = await RouterTestingHarness.create();
+    await harness.navigateByUrl(url);
+    await harness.fixture.whenStable();
+    harness.detectChanges();
+    return harness;
+  }
+
+  it('mostra a página inicial e o chat na rota raiz', async () => {
+    const harness = await navigate('/');
+    expect(harness.routeNativeElement?.textContent).toContain('Cozinhe bem');
+    expect(harness.routeNativeElement?.querySelector('textarea')).toBeTruthy();
   });
 
-  it('should render title', async () => {
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    const compiled = fixture.nativeElement as HTMLElement;
-    expect(compiled.querySelector('h1')?.textContent).toContain('Cozinhe bem');
+  it('mostra o estado do serviço em /health', async () => {
+    const harness = await navigate('/health');
+    expect(harness.routeNativeElement?.textContent).toContain('API e banco disponíveis');
+    expect(fetch).toHaveBeenCalledWith('/api/health', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 
-  it('shows database recovery when health returns a valid 503 problem', async () => {
+  it('mostra recuperação do banco para um problema 503 válido', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({
       type: 'about:blank', title: 'Serviço indisponível', status: 503, detail: 'Tente novamente.',
     }), { status: 503, headers: { 'Content-Type': 'application/problem+json' } }));
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('API disponível, banco em recuperação');
+    const harness = await navigate('/health');
+    expect(harness.routeNativeElement?.textContent).toContain('API disponível, banco em recuperação');
   });
 
-  it('does not treat an invalid 503 problem as a database health response', async () => {
+  it('mostra erro quando o corpo de um 503 é inválido', async () => {
     vi.mocked(fetch).mockResolvedValue(new Response(JSON.stringify({ status: 503 }), { status: 503 }));
-    const fixture = TestBed.createComponent(App);
-    await fixture.whenStable();
-    fixture.detectChanges();
-    expect((fixture.nativeElement as HTMLElement).textContent).toContain('Não foi possível alcançar a API');
+    const harness = await navigate('/health');
+    expect(harness.routeNativeElement?.textContent).toContain('Não foi possível alcançar a API');
   });
 });

@@ -9,7 +9,7 @@ test('MCP gateway handles stateless requests from the web origin without network
     seen.push(question);
     return { finalAnswer: 'Resposta culinária com fonte.' };
   } });
-  const app = buildApp({ async check() {} }, undefined, getGraph);
+  const app = buildApp({ async check() {} }, { getMcpGraph: getGraph });
   const headers = {
     host: 'localhost:4200',
     origin: 'http://localhost:4200',

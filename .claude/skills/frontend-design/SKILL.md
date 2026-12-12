@@ -5,7 +5,7 @@ description: Criar ou evoluir interfaces Angular do PantryPilot preservando sua 
 
 # Design de interface do PantryPilot
 
-Antes de alterar a interface, consulte `apps/web/src/app/app.css`, `app.html` e `app.ts`: eles são a referência implementada. Preserve a identidade existente e adapte os exemplos das aulas ao domínio culinário; não reproduza a paleta ou regras financeiras do projeto didático. Quando a interface evoluir deliberadamente, atualize esta skill para evitar divergência.
+Antes de alterar a interface, consulte `apps/web/src/app/home.css`, `home.html` e `home.ts`: eles são a referência implementada. Preserve a identidade existente e adapte os exemplos das aulas ao domínio culinário; não reproduza a paleta ou regras financeiras do projeto didático. Quando a interface evoluir deliberadamente, atualize esta skill para evitar divergência.
 
 ## Identidade visual
 

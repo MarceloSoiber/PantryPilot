@@ -22,10 +22,10 @@ const pool = demo ? undefined : new Pool({
   statement_timeout: timeoutMs,
 });
 const getGraph = pool ? createLocalGraphGetter(pool) : (() => {
-  const graph = createDemoGraph();
-  return () => graph;
+  let graph: ReturnType<typeof createDemoGraph> | undefined;
+  return () => graph ??= createDemoGraph();
 })();
-const app = buildApp(pool ? createPostgresHealthChecker(pool) : { check: async () => {} }, getGraph(), getGraph);
+const app = buildApp(pool ? createPostgresHealthChecker(pool) : { check: async () => {} }, { getChatGraph: getGraph, getMcpGraph: getGraph });
 
 async function start() {
   try {
