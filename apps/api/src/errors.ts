@@ -3,6 +3,7 @@ import { CircuitOpenError } from '@pantry-pilot/agent/search/resilience';
 import { problemDetailsSchema, type ProblemDetails } from '@pantry-pilot/contracts';
 
 export class ServiceUnavailableError extends Error {}
+export class RateLimitExceededError extends Error {}
 
 export function toProblemDetails(error: unknown): ProblemDetails {
   let status = 500;
@@ -13,6 +14,10 @@ export function toProblemDetails(error: unknown): ProblemDetails {
     status = 400;
     title = 'Bad Request';
     detail = 'A solicitação é inválida.';
+  } else if (error instanceof RateLimitExceededError) {
+    status = 429;
+    title = 'Too Many Requests';
+    detail = 'Limite de solicitações excedido. Tente novamente mais tarde.';
   } else if (error instanceof CircuitOpenError || error instanceof ServiceUnavailableError) {
     status = 503;
     title = 'Service Unavailable';

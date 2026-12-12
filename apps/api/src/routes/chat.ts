@@ -10,9 +10,12 @@ export interface GraphLike {
 }
 export type GetChatGraph = () => GraphLike | Promise<GraphLike>;
 
-export function registerChatRoute(app: FastifyInstance, getGraph?: GetChatGraph, createCallbacks?: CreateCallbacks): void {
+export function registerChatRoute(app: FastifyInstance, getGraph?: GetChatGraph, createCallbacks?: CreateCallbacks, tokenBudget?: { isExceeded(): boolean }): void {
   app.post('/api/chat', async (request, reply) => {
     const parsed = chatRequestSchema.parse(request.body);
+    if (tokenBudget?.isExceeded()) {
+      return reply.code(429).type('application/problem+json').send({ type: 'about:blank', title: 'Too Many Requests', status: 429, detail: 'O limite diário de tokens foi atingido.' });
+    }
     if (!getGraph) throw new ServiceUnavailableError();
     let graph: GraphLike;
     try {

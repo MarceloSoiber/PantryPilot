@@ -157,6 +157,25 @@ sensíveis sem antes avaliar a política de retenção e acesso do seu projeto L
 As chaves devem permanecer fora do Git. A exportação é assíncrona; encerramentos
 abruptos podem perder traces pendentes.
 
+As chamadas ao modelo local também alimentam os contadores Prometheus
+`llm_tokens_total` e `llm_cost_usd_total` em um registro próprio de cada processo.
+São contabilizados apenas tokens informados pelo modelo. A tabela de preços está
+vazia por padrão: modelos sem preço registrado geram um aviso e custo zero, que
+não representa o custo de infraestrutura local. O registro ainda não é exposto
+por uma rota HTTP para coleta pelo Prometheus.
+
+### Limites locais
+
+A API limita por padrão cada endereço de origem a 100 requisições por 60.000 ms;
+`RATE_LIMIT_MAX` e `RATE_LIMIT_WINDOW` ajustam esses valores. `/api/health` fica
+fora do limite. O orçamento `DAILY_TOKEN_BUDGET` começa em 100.000 tokens por
+dia UTC e bloqueia novas chamadas ao chat com HTTP 429 quando atingido. Ambos
+os limites usam memória de cada processo e são perdidos ao reiniciar. O orçamento
+contabiliza apenas uso informado pelo modelo ao terminar cada chamada; chamadas
+simultâneas ou já iniciadas podem ultrapassá-lo. O uso do MCP no mesmo processo
+conta no orçamento, mas a verificação de admissão é feita apenas no chat.
+Atrás do proxy, vários clientes podem compartilhar o endereço observado pela API.
+
 ## Project status
 
 Architecture and product discovery are in progress. The repository already contains a
