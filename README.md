@@ -113,6 +113,18 @@ O Web fica em `http://localhost:4200` e encaminha `/api` para a API. O banco des
 composição é efêmero: não há volume declarado e seus dados são descartados quando o
 container é removido. Ele é exclusivo para desenvolvimento local, nunca Cloud SQL.
 
+Para desenvolvimento com atualização automática do frontend e reinício da API ao
+editar o código, use a configuração adicional:
+
+```bash
+docker-compose --env-file .env -f docker-compose.yml -f docker-compose.dev.yml up --build
+```
+
+O frontend permanece em `http://localhost:4200` e usa o proxy para a API na rede
+dos containers. A primeira inicialização instala dependências na imagem; ao alterar
+`package.json` ou o lockfile, reconstrua as imagens com `--build`. O banco continua
+efêmero: recriar ou remover seu container pode descartar os dados existentes.
+
 ## Project status
 
 Architecture and product discovery are in progress. The repository already contains a
