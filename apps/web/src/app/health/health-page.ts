@@ -10,7 +10,7 @@ import { HealthStatus } from './health-status';
     <main>
       <p class="eyebrow">PANTRYPILOT · ESTADO DO SERVIÇO</p>
       <h1>Como está<br /><em>a cozinha?</em></h1>
-      <p class="intro">Consulte a disponibilidade informada pela API e pelo banco de dados.</p>
+      <p class="intro">Consulte o estado informado pela API.</p>
       <app-health-status />
       <p class="note">Esta verificação não confirma todas as dependências nem o funcionamento completo do assistente.</p>
       <a routerLink="/">← Voltar ao PantryPilot</a>

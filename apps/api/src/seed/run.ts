@@ -26,6 +26,9 @@ export async function embedInBatches(
 }
 
 async function run(): Promise<void> {
+  if (process.env.DEMO_MODE === 'true') {
+    throw new Error('O seed não pode ser executado com DEMO_MODE=true.');
+  }
   const databaseUrl = process.env.DATABASE_URL;
   if (!databaseUrl) throw new Error('DATABASE_URL must be configured');
 

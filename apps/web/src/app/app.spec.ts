@@ -30,7 +30,7 @@ describe('navegação e estado do serviço', () => {
 
   it('mostra o estado do serviço em /health', async () => {
     const harness = await navigate('/health');
-    expect(harness.routeNativeElement?.textContent).toContain('API e banco disponíveis');
+    expect(harness.routeNativeElement?.textContent).toContain('API disponível');
     expect(fetch).toHaveBeenCalledWith('/api/health', expect.objectContaining({ signal: expect.any(AbortSignal) }));
   });
 

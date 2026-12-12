@@ -36,3 +36,4 @@ uma política de fontes aprovada; a resposta informa evidência insuficiente.
 No modo `DEMO_MODE=true`, usa exclusivamente dados e respostas simulados, em
 memória, sem rede ou banco. Nesse modo o health indica apenas que o servidor de
 demo responde; não verifica PostgreSQL nem modelos.
+O seed do corpus é exclusivo do modo real e recusa a execução com `DEMO_MODE=true`.

@@ -23,6 +23,22 @@ test('answer node supplies evidence to the model and deduplicates consulted sour
   assert.match(answerSystemPrompt, /Never invent sources or details/);
 });
 
+test('instructs the model to answer in Brazilian Portuguese even with English input and evidence', async () => {
+  const requests: Parameters<TextLlmClient['generateText']>[0][] = [];
+  const node = createAnswerNode({ llmClient: { async generateText(request) {
+    requests.push(request);
+    return 'Aqueça o grão-de-bico cozido (https://example.com/recipe).';
+  } } });
+
+  const result = await node({ question: 'How can I serve chickpeas?', documents, sufficient: true });
+  assert.equal(requests.length, 1);
+  assert.match(requests[0]!.system, /portugu[eê]s (?:do brasil|brasileiro)|brazilian portuguese/i);
+  assert.match(requests[0]!.prompt, /How can I serve chickpeas/);
+  assert.match(requests[0]!.prompt, /Cooked chickpeas can be warmed/);
+  assert.match(result.answer, /Aqueça o grão-de-bico/);
+  assert.match(result.answer, /https:\/\/example\.com\/recipe/);
+});
+
 test('insufficient and empty evidence are disclosed without inventing an answer', async () => {
   let calls = 0;
   const node = createAnswerNode({ llmClient: { async generateText() { calls++; return 'Partial answer.'; } } });

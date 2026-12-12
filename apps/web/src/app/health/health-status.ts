@@ -12,7 +12,7 @@ import { healthResponseSchema, problemDetailsSchema, type HealthResponse } from 
           <p class="status-label">Estado do serviço</p>
           @if (health.isLoading()) { <p class="status-value">Verificando a cozinha…</p> }
           @else if (health.status() === 'error') { <p class="status-value">Não foi possível alcançar a API</p> }
-          @else if (health.value()?.status === 'ok') { <p class="status-value">API e banco disponíveis</p> }
+          @else if (health.value()?.status === 'ok') { <p class="status-value">API disponível</p> }
           @else if (health.value()?.status === 'degraded') { <p class="status-value">API disponível, banco em recuperação</p> }
           @else { <p class="status-value">Não foi possível alcançar a API</p> }
         </div>

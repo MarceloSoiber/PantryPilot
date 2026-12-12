@@ -106,6 +106,18 @@ O workflow [CI](.github/workflows/ci.yml) roda em todo pull request e em pushes 
 `main`. Ele instala as dependências, executa typecheck e testes, gera os builds e
 valida as imagens Docker. Não contém deploy, credenciais ou integrações de cloud.
 
+Para executar o teste de ponta a ponta do chat, use Node.js 22.22.3 ou superior e
+instale o Chromium do Playwright uma vez:
+
+```bash
+npx playwright install chromium
+npm run test:e2e --workspace=@pantry-pilot/web
+```
+
+O teste inicia API em modo demo e frontend em portas locais isoladas (3311 e 4311).
+Ele não usa banco, LM Studio nem rede externa. Os dados e as buscas da demo são
+simulados e não devem ser apresentados como fontes culinárias verificadas.
+
 ### Stack local em containers
 
 `docker-compose --env-file .env up --build` sobe Postgres + pgvector, API e Web.
