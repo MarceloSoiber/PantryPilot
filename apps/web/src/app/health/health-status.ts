@@ -7,10 +7,11 @@ import { healthResponseSchema, problemDetailsSchema, type HealthResponse } from 
   template: `
     <div class="status-panel" aria-live="polite">
       <div class="status-copy">
-        <span class="status-dot" aria-hidden="true" [class.is-loading]="health.isLoading()" [class.is-down]="health.value()?.status === 'degraded' || health.status() === 'error'"></span>
+        <span class="status-dot" aria-hidden="true" [class.is-loading]="health.isLoading()" [class.is-down]="health.status() === 'error' || health.value()?.status === 'degraded'"></span>
         <div>
           <p class="status-label">Estado do serviço</p>
           @if (health.isLoading()) { <p class="status-value">Verificando a cozinha…</p> }
+          @else if (health.status() === 'error') { <p class="status-value">Não foi possível alcançar a API</p> }
           @else if (health.value()?.status === 'ok') { <p class="status-value">API e banco disponíveis</p> }
           @else if (health.value()?.status === 'degraded') { <p class="status-value">API disponível, banco em recuperação</p> }
           @else { <p class="status-value">Não foi possível alcançar a API</p> }

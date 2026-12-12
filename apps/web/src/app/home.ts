@@ -2,10 +2,11 @@ import { ChangeDetectionStrategy, Component, inject, signal } from '@angular/cor
 import { RouterLink } from '@angular/router';
 import { ChatStore } from './state/chat-store';
 import { HealthStatus } from './health/health-status';
+import { GraphPanel } from './graph/graph-panel/graph-panel';
 
 @Component({
   selector: 'app-home',
-  imports: [HealthStatus, RouterLink],
+  imports: [HealthStatus, RouterLink, GraphPanel],
   providers: [ChatStore],
   styleUrl: './home.css',
   templateUrl: './home.html',
@@ -18,12 +19,7 @@ export class Home {
   protected readonly completed = this.store.completed;
   protected readonly graph = this.store.graph;
   protected readonly draft = signal('');
-  protected readonly steps = [
-    { id: 'retrieve', label: 'Buscar no acervo', detail: 'Receitas e técnicas disponíveis' },
-    { id: 'grade', label: 'Verificar as fontes', detail: 'Cobertura para o seu pedido' },
-    { id: 'webSearch', label: 'Complementar a busca', detail: 'Quando necessário e disponível' },
-    { id: 'answer', label: 'Preparar a resposta', detail: 'Sugestão e orientações' },
-  ] as const;
+
 
   protected submit(question: string, input: HTMLTextAreaElement): void {
     if (!question.trim() || question.trim().length > 4000 || this.busy()) return;

@@ -1,0 +1,23 @@
+:host { align-self:start; display:block; }
+.process-card { background:var(--card); border:1px solid var(--line); box-shadow:10px 10px 0 rgb(140 162 143 / 18%); padding:1.5rem; }
+.eyebrow { color:var(--sage-deep); font:700 .65rem var(--font-label); letter-spacing:.11em; margin:0 0 1rem; }
+h3 { font-size:2.2rem; font-weight:400; letter-spacing:-.05em; line-height:1; margin:0; }
+h3 em { color:var(--clay); font-weight:400; }
+.process-intro,.process-note { color:var(--muted); font:.78rem/1.55 var(--font-secondary); }
+.process-intro { margin:1rem 0 1.5rem; }
+.process-note { margin:1.2rem 0 0; }
+.progress { align-items:center; color:var(--sage-deep); display:flex; font:700 .7rem/1.4 var(--font-label); gap:.5rem; margin:0 0 .5rem; }
+.spinner { animation:spin .9s linear infinite; border:2px solid var(--line); border-radius:50%; border-top-color:var(--sage-deep); flex:none; height:.75rem; width:.75rem; }
+ol { list-style:none; margin:0; padding:0; }
+li { align-items:flex-start; border-bottom:1px dashed var(--line); display:flex; gap:.8rem; padding:1rem 0; }
+.step-number { align-items:center; border:1px solid var(--line); border-radius:50%; color:var(--muted); display:flex; flex:none; font:.7rem var(--font-label); height:2rem; justify-content:center; width:2rem; }
+.done .step-number { background:var(--sage-deep); border-color:var(--sage-deep); color:white; }
+strong,small,.step-status { display:block; }
+strong { font-size:.95rem; font-weight:400; }
+small { color:var(--muted); font:.72rem/1.4 var(--font-secondary); margin-top:.3rem; }
+.step-status { color:var(--muted); font:.62rem var(--font-label); margin-top:.4rem; text-transform:uppercase; }
+.done .step-status { color:var(--sage-deep); }
+.fallback-note { background:#e9eee7; border-left:3px solid var(--sage-deep); color:var(--ink); font:.78rem/1.5 var(--font-secondary); margin:1.2rem 0 0; padding:.7rem .8rem; }
+@keyframes spin { to { transform:rotate(360deg); } }
+@media (max-width:800px) { .process-card { box-shadow:6px 6px 0 rgb(140 162 143 / 18%); } }
+@media (prefers-reduced-motion:reduce) { .spinner { animation:none; } }
